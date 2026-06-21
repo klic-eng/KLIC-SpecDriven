@@ -98,9 +98,9 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
         action: crate::commands::code::CodeAction,
     },
 
-    /// 검사/검증 (준규/품질/보안/스펙/불변성)
+    /// 검사/검증 (준수/품질/보안/스펙/불변성)
     #[command(long_about = r#"
-준규 검사, 코드 품질, 보안 검사, 구조적 불변성을 점검합니다.
+준수 검사, 코드 품질, 보안 검사, 구조적 불변성을 점검합니다.
 
 하위 명령어:
   compliance    AI 기본법 준수 검사
@@ -170,9 +170,10 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
 하위 명령어:
   init          프로젝트 초기화
   status        프로젝트 상태 확인
-  plan          구현 계획 수립
-  implement    순차적 TDD 구현
   workflow      워크플로우 관리 (세션 + 병렬 에이전트)
+  hada          인지적 사고
+  domain        도메인 관리
+  change        변경 관리
 
 워크플로우 하위 명령어:
   start         워크플로우 세션 시작
@@ -184,9 +185,11 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
 예시:
   gido project init my-app
   gido project status
-  gido project plan user-auth
-  gido project implement user-auth
   gido project workflow start
+
+슬래시 전용:
+  /gido:project:plan <spec>
+  /gido:project:implement <spec>
 "#)]
     Project {
         #[command(subcommand)]
@@ -201,20 +204,25 @@ EARS + RFC 2119 표기법을 사용한 스펙(기도)을 관리합니다.
 MUSE (Memory-Understanding-Skill-Evolution) 패턴 생성 시스템입니다.
 
 서브커맨드:
-  init            MUSE 메모리 초기화
   list            MUSE 파일 목록
   suggest         패턴에서 제안 생성
   suggestions    대기 중인 제안 목록
-  read            MUSE 파일 읽기
-  write           MUSE 파일 쓰기
-  append          MUSE 파일에 엔트리 추가
+  status          MUSE 상태 확인
+  stats           통계 출력
+  search          키워드 검색
+  query           하이브리드 검색
+  analyze         관찰 데이터 분석
 
 예시:
-  gido muse init                  MUSE 초기화
   gido muse list                  파일 목록
   gido muse suggest               제안 생성
   gido muse suggestions           제안 목록
-  gido muse read --type memory    memory.md 읽기
+  gido muse status                상태 확인
+  gido muse search GIDO           키워드 검색
+
+Markdown 파일 관리:
+  gido markdown read --type memory
+  gido markdown append --type memory --title "제목" --content "내용"
 "#)]
     Muse {
         #[command(subcommand)]
@@ -453,4 +461,71 @@ pub fn print_logo() {
         "스펙 주도 개발 CLI".cyan(),
         format!("v{}", VERSION).yellow().bold()
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_muse_list_command() {
+        let cli = Cli::parse_from(["gido", "muse", "list"]);
+
+        match cli.command {
+            Some(Commands::Muse {
+                action: crate::commands::muse::MuseCommand::List { .. },
+            }) => {}
+            _ => panic!("expected muse list command"),
+        }
+    }
+
+    #[test]
+    fn parses_analyze_mapping_legacy_spec_option() {
+        let cli = Cli::parse_from(["gido", "analyze", "mapping", "--spec", "user-auth"]);
+
+        match cli.command {
+            Some(Commands::Analyze {
+                action:
+                    crate::commands::analyze::AnalyzeAction::Mapping {
+                        action: None,
+                        spec: Some(spec),
+                        ..
+                    },
+            }) => assert_eq!(spec, "user-auth"),
+            _ => panic!("expected legacy analyze mapping --spec command"),
+        }
+    }
+
+    #[test]
+    fn parses_analyze_mapping_legacy_bare_spec() {
+        let cli = Cli::parse_from(["gido", "analyze", "mapping", "user-auth"]);
+
+        match cli.command {
+            Some(Commands::Analyze {
+                action:
+                    crate::commands::analyze::AnalyzeAction::Mapping {
+                        action: None,
+                        spec_arg: Some(spec),
+                        ..
+                    },
+            }) => assert_eq!(spec, "user-auth"),
+            _ => panic!("expected legacy analyze mapping bare spec command"),
+        }
+    }
+
+    #[test]
+    fn parses_analyze_mapping_show_subcommand() {
+        let cli = Cli::parse_from(["gido", "analyze", "mapping", "show", "user-auth"]);
+
+        match cli.command {
+            Some(Commands::Analyze {
+                action:
+                    crate::commands::analyze::AnalyzeAction::Mapping {
+                        action: Some(crate::commands::mapping::MappingAction::Show { spec_id }),
+                        ..
+                    },
+            }) => assert_eq!(spec_id, "user-auth"),
+            _ => panic!("expected analyze mapping show command"),
+        }
+    }
 }

@@ -188,7 +188,11 @@ fn ensure_real_dir(path: &Path) -> Result<(), String> {
     {
         ensure_real_dir(parent)?;
     }
-    std::fs::create_dir(path).map_err(|e| format!("create index dir: {e}"))
+    match std::fs::create_dir(path) {
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists && is_real_dir(path) => Ok(()),
+        Err(err) => Err(format!("create index dir: {err}")),
+    }
 }
 
 fn write_index_file_no_follow(path: &Path, content: &str) -> Result<(), String> {
@@ -297,6 +301,43 @@ mod tests {
             .exists());
 
         let _ = std::fs::remove_file(expected);
+    }
+
+    #[test]
+    fn test_concurrent_indexers_share_project_dir_without_race() {
+        let project = format!(
+            "session-index-race-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        let base_dir = std::env::temp_dir()
+            .join("gido-session-index")
+            .join(&project);
+        let _ = std::fs::remove_dir_all(&base_dir);
+
+        let mut handles = Vec::new();
+        for i in 0..16u32 {
+            let project = project.clone();
+            handles.push(std::thread::spawn(move || {
+                let mut idx = SessionIndexer::new(&project);
+                let mut summary = mk(i, "keep", "h");
+                summary.session_id = format!("race/{i}");
+                idx.index_experiment(summary)
+            }));
+        }
+
+        let results: Vec<Result<(), String>> = handles
+            .into_iter()
+            .map(|handle| handle.join().expect("thread join"))
+            .collect();
+        assert!(
+            results.iter().all(Result::is_ok),
+            "concurrent index writes failed: {results:?}"
+        );
+
+        let _ = std::fs::remove_dir_all(base_dir);
     }
 
     #[test]

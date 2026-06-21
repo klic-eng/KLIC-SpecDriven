@@ -1041,7 +1041,7 @@ fn print_next_steps(spec_name: &str) {
     println!("\n    📝 다음 단계:");
     println!("      1. 누락된 요구사항 구현");
     println!("      2. 또는 요구사항 문서 수정");
-    println!("      3. gido gap analyze {} -v 로 상세 분석", spec_name);
+    println!("      3. gido analyze gap {} -v 로 상세 분석", spec_name);
     println!("      4. 수정 후 다시 실행: gido autofix fix {}", spec_name);
 }
 

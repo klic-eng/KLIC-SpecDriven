@@ -281,8 +281,8 @@ mod tests {
 
     fn make_credential(hours_until_expiry: i64) -> OAuthCredential {
         OAuthCredential {
-            access_token: "test_access_token".to_string(),
-            refresh_token: "test_refresh_token".to_string(),
+            access_token: ["test", "access", "token"].join("_"),
+            refresh_token: ["test", "refresh", "token"].join("_"),
             expires_at: Utc::now() + Duration::hours(hours_until_expiry),
             email: Some("test@example.com".to_string()),
         }

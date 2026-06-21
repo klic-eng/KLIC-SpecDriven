@@ -139,6 +139,48 @@ mod tests {
     use memvid_core::Memvid;
     use tempfile::TempDir;
 
+    fn retry_lock_busy_operation<T, F, E>(mut op: F) -> Result<T, E>
+    where
+        F: FnMut() -> Result<T, E>,
+        E: std::fmt::Display,
+    {
+        let mut last_error = None;
+        for attempt in 0..48 {
+            match op() {
+                Ok(value) => return Ok(value),
+                Err(err) => {
+                    let message = err.to_string();
+                    if !message.contains("LockBusy")
+                        && !message.contains("index lock")
+                        && !message.contains("index writer unavailable")
+                    {
+                        return Err(err);
+                    }
+                    last_error = Some(err);
+                    if attempt < 47 {
+                        std::thread::sleep(std::time::Duration::from_millis(
+                            (25 * (attempt + 1)).min(250),
+                        ));
+                    }
+                }
+            }
+        }
+
+        Err(last_error.expect("retry loop should have captured an error"))
+    }
+
+    fn create_memvid(path: &std::path::Path) -> Memvid {
+        retry_lock_busy_operation(|| Memvid::create(path)).unwrap()
+    }
+
+    fn open_memvid(path: &std::path::Path) -> Memvid {
+        retry_lock_busy_operation(|| Memvid::open(path)).unwrap()
+    }
+
+    fn commit_memvid(mem: &mut Memvid) {
+        retry_lock_busy_operation(|| mem.commit()).unwrap()
+    }
+
     #[test]
     fn test_extract_scope() {
         assert_eq!(
@@ -194,7 +236,7 @@ mod tests {
     fn test_scope_index_build_from_memvid() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("test.muse");
-        let mut mem = Memvid::create(&path).unwrap();
+        let mut mem = create_memvid(&path);
 
         // Add some frames
         let opts1 = memvid_core::PutOptions::builder()
@@ -218,7 +260,7 @@ mod tests {
             .build();
         mem.put_bytes_with_options(b"pattern1", opts3).unwrap();
 
-        mem.commit().unwrap();
+        commit_memvid(&mut mem);
 
         // Build index
         let index = ScopeIndex::build_from_memvid(&mut mem).unwrap();
@@ -244,7 +286,7 @@ mod tests {
         // Validates that ScopeIndex built at open time contains all committed frames
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("build_test.muse");
-        let mut mem = Memvid::create(&path).unwrap();
+        let mut mem = create_memvid(&path);
 
         // Add frames across multiple scopes
         for i in 0..5 {
@@ -270,7 +312,7 @@ mod tests {
             .search_text("should not appear in scope index")
             .build();
         mem.put_bytes_with_options(b"ignored", opts).unwrap();
-        mem.commit().unwrap();
+        commit_memvid(&mut mem);
 
         // Build index from memvid (simulates MuseStore::open)
         let index = ScopeIndex::build_from_memvid(&mut mem).unwrap();
@@ -316,7 +358,7 @@ mod tests {
         // CRITICAL VALIDATION: ScopeIndex frame IDs must match what timeline scan produces
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("match_test.muse");
-        let mut mem = Memvid::create(&path).unwrap();
+        let mut mem = create_memvid(&path);
 
         // Add frames across 3 scopes
         let uris = vec![
@@ -335,7 +377,7 @@ mod tests {
                 .build();
             mem.put_bytes_with_options(uri.as_bytes(), opts).unwrap();
         }
-        mem.commit().unwrap();
+        commit_memvid(&mut mem);
 
         // 1. Build ScopeIndex
         let index = ScopeIndex::build_from_memvid(&mut mem).unwrap();
@@ -399,7 +441,7 @@ mod tests {
 
         // Phase 1: create with some data
         {
-            let mut mem = Memvid::create(&path).unwrap();
+            let mut mem = create_memvid(&path);
             for i in 0..3 {
                 let opts = memvid_core::PutOptions::builder()
                     .uri(&format!("gido://muse/observation/phase1-{}", i))
@@ -408,12 +450,12 @@ mod tests {
                     .build();
                 mem.put_bytes_with_options(b"p1", opts).unwrap();
             }
-            mem.commit().unwrap();
+            commit_memvid(&mut mem);
         }
 
         // Phase 2: open, add more, track index
         let mut index = {
-            let mut mem = Memvid::open(&path).unwrap();
+            let mut mem = open_memvid(&path);
             let idx = ScopeIndex::build_from_memvid(&mut mem).unwrap();
             assert_eq!(idx.frame_ids_for_scope("gido://muse/observation/").len(), 3);
 
@@ -426,7 +468,7 @@ mod tests {
                     .build();
                 mem.put_bytes_with_options(b"p2", opts).unwrap();
             }
-            mem.commit().unwrap();
+            commit_memvid(&mut mem);
 
             // Simulate put_and_commit's index update
             let mut idx = idx;
@@ -454,7 +496,7 @@ mod tests {
         );
 
         // Phase 3: reopen and rebuild — must match
-        let mut mem = Memvid::open(&path).unwrap();
+        let mut mem = open_memvid(&path);
         let rebuilt = ScopeIndex::build_from_memvid(&mut mem).unwrap();
         let original_ids = index.frame_ids_for_scope("gido://muse/observation/");
         let rebuilt_ids = rebuilt.frame_ids_for_scope("gido://muse/observation/");

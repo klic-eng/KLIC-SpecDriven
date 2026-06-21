@@ -181,7 +181,9 @@ fn check_quality_gate(opts: QualityCheckOptions) -> Result<(), String> {
 
     let gate = QualityGate::new(config);
 
-    println!("{}", "🔍 Running Quality Gate...".cyan().bold());
+    if !json_output {
+        println!("{}", "🔍 Running Quality Gate...".cyan().bold());
+    }
 
     let result = if json_output {
         gate.evaluate_for_ci(&path).map_err(|e| e.to_string())?
@@ -191,7 +193,7 @@ fn check_quality_gate(opts: QualityCheckOptions) -> Result<(), String> {
     };
 
     // Show instructive feedback when quality gate fails
-    if !result.passed && !result.failed_checks.is_empty() {
+    if !json_output && !result.passed && !result.failed_checks.is_empty() {
         show_correction_guidance(&result.failed_checks, &path);
     }
 
@@ -393,8 +395,7 @@ fn show_trends(count: usize) -> Result<(), String> {
     println!("{}", "📊 Quality Trends".cyan().bold());
     println!();
 
-    let mut idx = 1;
-    for snapshot in &snapshots {
+    for (idx, snapshot) in (1..).zip(snapshots.iter()) {
         // Format timestamp for display
         let datetime = snapshot.timestamp.split('T').next().unwrap_or("unknown");
 
@@ -409,7 +410,6 @@ fn show_trends(count: usize) -> Result<(), String> {
             snapshot.medium_violations,
             snapshot.low_violations,
         );
-        idx += 1;
     }
 
     println!();

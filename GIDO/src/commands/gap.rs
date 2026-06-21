@@ -123,11 +123,21 @@ impl GapStatus {
 
 /// Gap 명령어 핸들러
 pub fn handle_gap(action: GapAction) -> Result<(), String> {
-    eprintln!(
-        "\n{}",
-        "💡 TIP: For AI-powered gap analysis, use Skill instead:".yellow()
+    let json_output = matches!(
+        &action,
+        GapAction::Analyze {
+            json: true,
+            name: Some(_),
+            ..
+        }
     );
-    eprintln!("     {}\n", "/gido:analyze:gap".cyan());
+    if !json_output {
+        eprintln!(
+            "\n{}",
+            "💡 TIP: For AI-powered gap analysis, use Skill instead:".yellow()
+        );
+        eprintln!("     {}\n", "/gido:analyze:gap".cyan());
+    }
 
     match action {
         GapAction::Analyze {
@@ -298,7 +308,7 @@ fn handle_analyze_all(output: Option<String>, verbose: bool) -> Result<(), Strin
                     lowest.match_rate as u32
                 );
                 println!(
-                    "    {} gido gap analyze {} 로 상세 분석 권장",
+                    "    {} gido analyze gap {} 로 상세 분석 권장",
                     "→".dimmed(),
                     lowest.spec_name
                 );
@@ -1013,7 +1023,7 @@ fn print_recommendations(result: &GapAnalysisResult) {
         println!("    2. 또는 요구사항 문서 수정");
         println!("\n  {} 실행:", "→".dimmed());
         println!(
-            "    gido amen {} --iterate   # 자동 반복 개선",
+            "    gido code create {} --iterate   # 자동 반복 개선",
             result.spec_name
         );
     } else if result.match_rate < 90.0 {
@@ -1110,7 +1120,7 @@ fn save_analysis_report(result: &GapAnalysisResult, output_path: &str) -> Result
     if result.match_rate < 70.0 {
         report.push_str("### 즉시 조치 필요\n");
         report.push_str("1. 누락된 요구사항 구현 또는 설계 문서 수정\n");
-        report.push_str("2. `gido amen --iterate` 로 자동 반복 개선 권장\n\n");
+        report.push_str("2. `gido code create <spec> --iterate` 로 자동 반복 개선 권장\n\n");
     } else if result.match_rate < 90.0 {
         report.push_str("### 개선 권장\n");
         report.push_str("1. 누락된 요구사항 검토 후 선택적 구현\n");

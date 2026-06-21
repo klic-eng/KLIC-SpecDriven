@@ -40,7 +40,7 @@ echo "╔═══════════════════════�
 echo "║  플러그인 기능:                                               ║"
 echo "╠═══════════════════════════════════════════════════════════════╣"
 echo "║    • /gido:spec   - 스펙 작성 (EARS + RFC 2119)              ║"
-echo "║    • /gido:plan   - 구현 계획                                 ║"
+echo "║    • /gido:project:plan - 구현 계획                           ║"
 echo "║    • /gido:tdd    - TDD 구현                                  ║"
 echo "║    • /gido:verify - 검증                                      ║"
 echo "║    • /gido:chobo  - 초보자용 PDCA 스펙 (PM/기획자)           ║"

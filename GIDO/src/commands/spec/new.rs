@@ -337,15 +337,25 @@ pub fn handle_new(
             }
             PdcaLevel::Required => {
                 println!("    {} Major Feature - design.md 작성 필수", "🔴".red());
-                println!("    {} gido plan {} 실행을 권장합니다", "→".dimmed(), name);
+                println!(
+                    "    {} /gido:project:plan {} 실행을 권장합니다",
+                    "→".dimmed(),
+                    name
+                );
             }
         }
     }
 
     println!("\n  {}", "다음 단계:".yellow());
     println!("    1. {} - 스펙 검증", "gido spec validate".cyan());
-    println!("    2. {} - 구현 계획 수립", "gido plan".cyan());
-    println!("    3. {} - TDD 구현 시작", "gido amen".cyan());
+    println!(
+        "    2. {} - 구현 계획 수립",
+        "/gido:project:plan <spec>".cyan()
+    );
+    println!(
+        "    3. {} - TDD 구현 시작",
+        "gido code create <spec>".cyan()
+    );
 
     Ok(())
 }

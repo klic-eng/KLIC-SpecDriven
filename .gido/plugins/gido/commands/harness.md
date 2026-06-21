@@ -1,5 +1,5 @@
 ---
-name: harness
+name: gido:harness
 description: GIDO harness 오케스트레이터 - 요청 분석부터 구현·검증까지 메인 스레드에서 직접 실행
 category: harness
 arguments:

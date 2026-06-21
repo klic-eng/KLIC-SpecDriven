@@ -1,7 +1,12 @@
 {
-  "sealed_at": "2026-04-20T14:03:50.328105+00:00",
+  "sealed_at": "2026-06-21T11:12:37.062815+00:00",
   "entries": {
+    "GIDO/src/harness/seal.rs": "8b18cd3e4c361d341c0bf9b274b9668192a6d33bc25511099e7dda4ff9ca2c7e",
+    "GIDO/src/harness/results.rs": "6a62af9d578af8a71ca0fbe9931c8692ead13ecbdd9a9b738723d76d1bf29662",
+    "GIDO/src/harness/scope.rs": "41e9c01f6e1e5cccbec4f711a94271d1d0b395db6dd8a1f63f5c984ebd6b2b74",
+    "GIDO/src/harness/config.rs": "d2814aa321a6c559c85b49bbb7cceef41aa049cf575d40aa5b64ccde8c5c2e65",
+    "GIDO/src/harness/git_ops.rs": "bf8fd778800cc8d64c1893ad83d9849d9321325c765a66312b0980d4838cf7c4",
     "GIDO/src/harness/mod.rs": "0a9cf2aca6677b50ddb72c39fa4704c456c3cb110873da7907445453eb4b0d7b",
-    "GIDO/src/harness/seal.rs": "d3d9ef8492ab48ba1086213d4ab1b671a85987864d2eacf315f11f853eefedd6"
+    "GIDO/src/harness/precondition.rs": "a792c8089261f1832d73f0f351963a393a9368d940a171c524f2f20c340706bb"
   }
 }

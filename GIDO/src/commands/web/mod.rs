@@ -378,6 +378,8 @@ async fn start_server(port: u16, host: &str, open_browser: bool) -> Result<(), S
                 .put(update_spec_handler)
                 .delete(delete_spec_handler),
         )
+        .route("/api/specs/{id}/validate", get(spec_validation_handler))
+        .route("/api/specs/{id}/gap", get(spec_gap_handler))
         .route(
             "/api/specs/{id}/{phase}",
             get(spec_detail_with_phase_handler),

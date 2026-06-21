@@ -8,6 +8,7 @@ use crate::muse::scopes::ScopeRegistry;
 use crate::sponte::mem::{BeliefUpdate, Memory};
 use memvid_core::{Memvid, PutOptions, SearchHit, SearchRequest};
 use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
 
 /// URI constants for each Memory section
 ///
@@ -33,9 +34,11 @@ const SECTION_URIS: &[&str] = &[
     URI_STRATEGY,
 ];
 
-const LOCK_RETRY_ATTEMPTS: u64 = 5;
+const LOCK_RETRY_ATTEMPTS: u64 = 48;
 const LOCK_RETRY_BASE_DELAY_MS: u64 = 25;
 const LOCK_RETRY_MAX_DELAY_MS: u64 = 250;
+
+static TANTIVY_WRITER_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
 /// Sponte beliefs store — sync wrapper around `Memvid`
 pub struct SponteStore {
@@ -79,13 +82,24 @@ fn lock_retry_delay(attempt: u64) -> std::time::Duration {
     )
 }
 
+fn with_tantivy_writer_lock<T, F>(op: F) -> Result<T, String>
+where
+    F: FnOnce() -> Result<T, String>,
+{
+    let lock = TANTIVY_WRITER_LOCK.get_or_init(|| Mutex::new(()));
+    let _guard = lock.lock().map_err(|e| e.to_string())?;
+    op()
+}
+
 impl SponteStore {
     /// Create a new `.sponte` file
     pub fn create(path: PathBuf) -> Result<Self, String> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        let mem = retry_lock_busy_operation(|| Memvid::create(&path).map_err(|e| e.to_string()))?;
+        let mem = with_tantivy_writer_lock(|| {
+            retry_lock_busy_operation(|| Memvid::create(&path).map_err(|e| e.to_string()))
+        })?;
         Ok(Self {
             inner: std::sync::Mutex::new(mem),
             path,
@@ -94,7 +108,9 @@ impl SponteStore {
 
     /// Open an existing `.sponte` file for read/write
     pub fn open(path: PathBuf) -> Result<Self, String> {
-        let mem = retry_lock_busy_operation(|| Memvid::open(&path).map_err(|e| e.to_string()))?;
+        let mem = with_tantivy_writer_lock(|| {
+            retry_lock_busy_operation(|| Memvid::open(&path).map_err(|e| e.to_string()))
+        })?;
         Ok(Self {
             inner: std::sync::Mutex::new(mem),
             path,
@@ -135,24 +151,26 @@ impl SponteStore {
 
     /// Save a Memory struct, replacing all sections
     pub fn save(&self, memory: &Memory) -> Result<(), String> {
-        let mut mem = self.inner.lock().map_err(|e| e.to_string())?;
+        with_tantivy_writer_lock(|| {
+            let mut mem = self.inner.lock().map_err(|e| e.to_string())?;
 
-        let sections: Vec<(&str, &[String])> = vec![
-            (URI_CONFIRMED, &memory.confirmed_facts),
-            (URI_ACTIVE, &memory.active_hypotheses),
-            (URI_REJECTED, &memory.rejected_hypotheses),
-            (URI_BAD, &memory.bad_patterns),
-            (URI_USEFUL, &memory.useful_patterns),
-            (URI_QUESTIONS, &memory.open_questions),
-            (URI_STRATEGY, &memory.strategy_skills),
-        ];
+            let sections: Vec<(&str, &[String])> = vec![
+                (URI_CONFIRMED, &memory.confirmed_facts),
+                (URI_ACTIVE, &memory.active_hypotheses),
+                (URI_REJECTED, &memory.rejected_hypotheses),
+                (URI_BAD, &memory.bad_patterns),
+                (URI_USEFUL, &memory.useful_patterns),
+                (URI_QUESTIONS, &memory.open_questions),
+                (URI_STRATEGY, &memory.strategy_skills),
+            ];
 
-        for (uri, items) in &sections {
-            let content = items.join("\n");
-            upsert_frame(&mut mem, uri, uri, content.as_bytes())?;
-        }
+            for (uri, items) in &sections {
+                let content = items.join("\n");
+                retry_lock_busy_operation(|| upsert_frame(&mut mem, uri, uri, content.as_bytes()))?;
+            }
 
-        retry_lock_busy_operation(|| mem.commit().map_err(|e| e.to_string()))
+            retry_lock_busy_operation(|| mem.commit().map_err(|e| e.to_string()))
+        })
     }
 
     /// Apply a single belief update (incremental)
@@ -167,8 +185,10 @@ impl SponteStore {
     /// **Note:** Internally calls `commit()` before vacuuming, so any uncommitted
     /// pending writes are flushed as a side effect.
     pub fn compact(&self) -> Result<(), String> {
-        let mut mem = self.inner.lock().map_err(|e| e.to_string())?;
-        retry_lock_busy_operation(|| mem.vacuum().map_err(|e| e.to_string()))
+        with_tantivy_writer_lock(|| {
+            let mut mem = self.inner.lock().map_err(|e| e.to_string())?;
+            retry_lock_busy_operation(|| mem.vacuum().map_err(|e| e.to_string()))
+        })
     }
 
     /// Export beliefs as Markdown (for mem.md read-only view)
@@ -277,6 +297,7 @@ fn upsert_frame(mem: &mut Memvid, uri: &str, title: &str, content: &[u8]) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
     use tempfile::TempDir;
 
     fn tmp_store() -> (TempDir, SponteStore) {
@@ -284,6 +305,24 @@ mod tests {
         let path = dir.path().join("test.sponte");
         let store = SponteStore::create(path).unwrap();
         (dir, store)
+    }
+
+    #[test]
+    fn retry_lock_busy_operation_survives_full_test_tantivy_writer_contention() {
+        let attempts = Cell::new(0_u64);
+
+        let result = retry_lock_busy_operation(|| {
+            let next = attempts.get() + 1;
+            attempts.set(next);
+            if next < 48 {
+                Err("Tantivy error: tantivy index writer unavailable".to_string())
+            } else {
+                Ok("ok")
+            }
+        });
+
+        assert_eq!(result.unwrap(), "ok");
+        assert_eq!(attempts.get(), 48);
     }
 
     #[test]

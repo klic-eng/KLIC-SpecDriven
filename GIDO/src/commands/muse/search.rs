@@ -51,6 +51,7 @@ pub async fn run_search(query: &str) -> Result<(), String> {
         }
         Err(e) => {
             println!("{} Search failed: {}", "✗".red(), e);
+            return Err(format!("Search failed: {}", e));
         }
     }
 
@@ -101,6 +102,7 @@ pub async fn run_vsearch(query: &str) -> Result<(), String> {
                 "{} Note: Vector search requires QMD to be available",
                 "💡".yellow()
             );
+            return Err(format!("Vector search failed: {}", e));
         }
     }
 
@@ -151,6 +153,7 @@ pub async fn run_query(query: &str) -> Result<(), String> {
                 "{} Note: Hybrid search requires QMD to be available",
                 "💡".yellow()
             );
+            return Err(format!("Hybrid search failed: {}", e));
         }
     }
 

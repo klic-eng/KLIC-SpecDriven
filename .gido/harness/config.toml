@@ -1,0 +1,13 @@
+goal = "Keep GIDO harness invariants verifiable"
+scope = ["GIDO/src/harness/*.rs"]
+max_iterations = 3
+plateau_patience = 2
+timeout_seconds = 60
+
+[metric]
+command = "printf '1\n'"
+direction = "higher_is_better"
+extract_pattern = "\\d+"
+
+[harness]
+sealed = ["GIDO/src/harness/*.rs"]

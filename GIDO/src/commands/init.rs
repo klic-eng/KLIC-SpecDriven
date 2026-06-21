@@ -538,7 +538,7 @@ pub fn init_project(
     );
     println!(
         "  {} - 구현 계획",
-        "  /gido:plan  ".cyan().on_white().black()
+        "/gido:project:plan".cyan().on_white().black()
     );
     println!(
         "  {} - TDD 구현",

@@ -573,16 +573,18 @@ pub async fn run_analyze(
 ) -> Result<(), String> {
     use gido::muse::analyzers::AnalysisEngine;
 
-    println!(
-        "{}",
-        "\n═══════════════════════════════════════════════════════════════".cyan()
-    );
-    println!("{}", "  MUSE Pattern Analysis".cyan().bold());
-    println!(
-        "{}",
-        "═══════════════════════════════════════════════════════════════".cyan()
-    );
-    println!();
+    if !json_output {
+        println!(
+            "{}",
+            "\n═══════════════════════════════════════════════════════════════".cyan()
+        );
+        println!("{}", "  MUSE Pattern Analysis".cyan().bold());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════════════════════".cyan()
+        );
+        println!();
+    }
 
     // Load observations from memvid
     let store = gido::muse::shared_store::shared_muse_store()?;
@@ -591,20 +593,28 @@ pub async fn run_analyze(
         .await?;
 
     if observations.is_empty() {
-        println!("{} observations is empty", "ℹ".blue());
-        println!("{} Run 'gido muse collect' first", "💡".yellow());
+        if json_output {
+            println!("[]");
+        } else {
+            println!("{} observations is empty", "ℹ".blue());
+            println!("{} Run 'gido muse collect' first", "💡".yellow());
+        }
         return Ok(());
     }
 
-    println!(
-        "{} Loaded {} observation records",
-        "✓".green(),
-        observations.len()
-    );
-    println!();
+    if !json_output {
+        println!(
+            "{} Loaded {} observation records",
+            "✓".green(),
+            observations.len()
+        );
+        println!();
+    }
 
     // Create analysis engine
-    println!("{} Analyzing patterns...", "🔬".cyan());
+    if !json_output {
+        println!("{} Analyzing patterns...", "🔬".cyan());
+    }
     let engine = AnalysisEngine::new()
         .with_min_confidence(min_confidence)
         .with_jaccard_threshold(jaccard_threshold)
@@ -615,8 +625,12 @@ pub async fn run_analyze(
     let results = engine.analyze_all(&observations_value);
 
     if results.is_empty() {
-        println!("{} No new patterns detected", "ℹ".blue());
-        println!("{} Collect more data or lower thresholds", "💡".yellow());
+        if json_output {
+            println!("[]");
+        } else {
+            println!("{} No new patterns detected", "ℹ".blue());
+            println!("{} Collect more data or lower thresholds", "💡".yellow());
+        }
         return Ok(());
     }
 

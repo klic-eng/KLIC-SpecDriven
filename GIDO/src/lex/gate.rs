@@ -6,33 +6,51 @@ use crate::lex::report::format_report;
 use crate::lex::types::{
     LexArtifact, LexContract, LexFinding, LexFindingKind, LexVerificationReport,
 };
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub fn run_lex_check(spec: Option<&str>, staged: bool) -> Result<(), String> {
     let contracts = load_contracts(spec)?;
+    let staged_paths = if staged {
+        let paths = staged_file_paths()?;
+        if paths.is_empty() {
+            print_lex_check_summary(0, &[]);
+            return Ok(());
+        }
+        Some(paths)
+    } else {
+        None
+    };
     let mut checked = 0usize;
     let mut failures = Vec::new();
 
     for (contract_path, contract) in contracts {
-        for (target, error) in contract_target_errors(&contract) {
-            checked += 1;
-            failures.push(LexCheckFailure {
-                contract_path: contract_path.clone(),
-                target,
-                report: LexVerificationReport {
-                    passed: false,
-                    summary: error.clone(),
-                    findings: vec![LexFinding {
-                        kind: LexFindingKind::ConstraintViolation,
-                        message: error,
-                    }],
-                },
-            });
+        if staged_paths.is_none() {
+            for (target, error) in contract_target_errors(&contract) {
+                checked += 1;
+                failures.push(LexCheckFailure {
+                    contract_path: contract_path.clone(),
+                    target,
+                    report: LexVerificationReport {
+                        passed: false,
+                        summary: error.clone(),
+                        findings: vec![LexFinding {
+                            kind: LexFindingKind::ConstraintViolation,
+                            message: error,
+                        }],
+                    },
+                });
+            }
         }
 
         for target in contract_target_files(&contract) {
+            if let Some(paths) = &staged_paths {
+                if !paths.contains(&target) {
+                    continue;
+                }
+            }
             checked += 1;
 
             let report = match load_target_source(&target, staged) {
@@ -73,6 +91,38 @@ pub fn run_lex_check(spec: Option<&str>, staged: bool) -> Result<(), String> {
             summaries
         ))
     }
+}
+
+fn staged_file_paths() -> Result<HashSet<PathBuf>, String> {
+    let repo_root = repo_root();
+    let output = Command::new("git")
+        .args(["diff", "--cached", "--name-only", "-z"])
+        .current_dir(&repo_root)
+        .output()
+        .map_err(|error| format!("failed to inspect staged files: {}", error))?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(format!(
+            "failed to inspect staged files: {}",
+            if stderr.is_empty() {
+                "git diff failed"
+            } else {
+                &stderr
+            }
+        ));
+    }
+
+    output
+        .stdout
+        .split(|byte| *byte == 0)
+        .filter(|path| !path.is_empty())
+        .map(|path| {
+            String::from_utf8(path.to_vec())
+                .map(|relative| repo_root.join(relative))
+                .map_err(|error| format!("staged path is not valid utf-8: {}", error))
+        })
+        .collect()
 }
 
 pub fn classify_parse_failure(contract: &LexContract, path: &Path) -> &'static str {

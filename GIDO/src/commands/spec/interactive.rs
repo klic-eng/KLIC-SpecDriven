@@ -233,8 +233,8 @@ pub fn handle_interactive_new(
 
     println!("\n  {}", "다음 단계:".yellow());
     println!("     1. {} - 스펙 검증", "gido spec validate".cyan());
-    println!("     2. {} - 구현 계획", "gido plan".cyan());
-    println!("     3. {} - TDD 구현", "gido amen".cyan());
+    println!("     2. {} - 구현 계획", "/gido:project:plan <spec>".cyan());
+    println!("     3. {} - TDD 구현", "gido code create <spec>".cyan());
 
     Ok(())
 }

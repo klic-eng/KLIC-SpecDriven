@@ -10,6 +10,18 @@ source: auto-reverse
 
 > ⚠️ **Draft Status**: 이 스펙은 자동 생성되었습니다. 리뷰 후 승인하세요.
 
+## Representative Requirement
+
+🟢 **[G-SFR-LEGACY-001]** MVP
+WHEN 사용자가 레거시 nForU 기능을 요청하면
+THE SYSTEM SHALL 기존 전자정부 프레임워크 기반 권한, 게시판, 콘텐츠, 파일 처리 동작을 보존해야 한다 (**MUST**)
+
+### Acceptance Scenario
+
+GIVEN 레거시 nForU 사용자가 기존 메뉴 또는 게시판 기능에 접근하고,
+WHEN 요청 권한과 입력값이 유효하면,
+THEN THE SYSTEM SHALL 기존 서비스와 호환되는 응답을 반환해야 한다 (**MUST**)
+
 ## Analyzed Files
 
 - `/mnt/d/DEV/KLIC-SpecDriven/backup/.klic.nForU_v3.3/src/main/java/egovframework/com/cmm/AltibaseClobStringTypeHandler.java`
@@ -756,7 +768,7 @@ THE SYSTEM SHALL ImagePaginationRenderer 타입을 정의하여 ImagePaginationR
 **REQ-076** [MUST] _(confidence: 60%)_
 
 THE SYSTEM SHALL `ImagePaginationRenderer`메서드 를 통해 값을 조회하거나 상태를 반환해야 한다 -> {
-	
+
 	}
 
 > Source: `/mnt/d/DEV/KLIC-SpecDriven/backup/.klic.nForU_v3.3/src/main/java/egovframework/com/cmm/ImagePaginationRenderer.java` - method `ImagePaginationRenderer`

@@ -112,6 +112,12 @@ dependencies:
 - Gmail/Google Meet 연동
 - 실시간 알림 및 채팅
 
+### 1.2.1 대표 검증 시나리오
+
+GIVEN 인증된 사용자가 업무일지 또는 결재 API를 호출하고,
+WHEN 요청 데이터가 유효하면,
+THEN THE SYSTEM SHALL 권한, 상태 전이, 감사 로그를 검증한 뒤 요청을 처리해야 한다 (**MUST**)
+
 ### 1.3 기술 스택
 
 - **Language**: PHP 8.1+

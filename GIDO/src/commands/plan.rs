@@ -182,10 +182,13 @@ fn handle_start(
 
     println!("\n  {} 다음 단계:", "📋".cyan());
     println!("    gido spec new {}      # 스펙 문서 생성", project_name);
-    println!("    gido plan status {}   # 기획 상태 확인", project_name);
+    println!("    gido project status    # 프로젝트 상태 확인");
 
     println!("\n  {} AI 지원 기획:", "🤖".cyan());
-    println!("    Claude Code에서 /gido:plan {} 실행", project_name);
+    println!(
+        "    Claude Code에서 /gido:project:plan {} 실행",
+        project_name
+    );
     println!("    → AI가 대화형으로 티어 기반 계획 수립 + 스펙 자동 생성");
 
     Ok(())
@@ -246,7 +249,9 @@ fn handle_status(name: Option<&str>) -> Result<(), String> {
 
     let specs_dir = crate::gido_paths::specs_dir();
     if !specs_dir.exists() {
-        return Err("스펙 디렉토리가 없습니다. 먼저 gido plan start를 실행하세요.".to_string());
+        return Err(
+            "스펙 디렉토리가 없습니다. 먼저 gido spec new <name>을 실행하세요.".to_string(),
+        );
     }
 
     if let Some(n) = name {
@@ -267,7 +272,7 @@ fn handle_status(name: Option<&str>) -> Result<(), String> {
 
         if entries.is_empty() {
             println!("\n  {} 기획된 프로젝트가 없습니다.", "📭".dimmed());
-            println!("  {} gido plan start --name <name>", "→".dimmed());
+            println!("  {} gido spec new <name>", "→".dimmed());
             return Ok(());
         }
 
@@ -280,7 +285,7 @@ fn handle_status(name: Option<&str>) -> Result<(), String> {
             let planning_file = entry.path().join("planning.md");
 
             if let Ok((answered, total)) = count_answers(&planning_file) {
-                let pct = if total > 0 { answered * 100 / total } else { 0 };
+                let pct = (answered * 100).checked_div(total).unwrap_or(0);
                 let status = if pct == 100 {
                     "✅"
                 } else if pct > 50 {
@@ -319,7 +324,7 @@ fn handle_questions() -> Result<(), String> {
 
     println!("\n  {} 총 {} 개 질문", "📊".cyan(), q_num - 1);
     println!("\n  {} 사용법:", "→".dimmed());
-    println!("    gido plan start --name <name>   # 대화형 기획 시작");
+    println!("    /gido:project:plan <name>       # 대화형 기획 시작");
 
     Ok(())
 }
@@ -367,7 +372,7 @@ created_at: {}
 ## 다음 단계
 
 1. 위 질문들에 답변을 작성하세요.
-2. `gido plan resume <name>`으로 진행 상황을 확인하세요.
+2. `gido project status`로 진행 상황을 확인하세요.
 3. 완료 후 `gido spec new <name>`으로 스펙 문서를 생성하세요.
 "#,
     );
@@ -481,7 +486,7 @@ created_at: {}
 
 fn show_single_status(name: &str, path: &PathBuf) -> Result<(), String> {
     let (answered, total) = count_answers(path)?;
-    let pct = if total > 0 { answered * 100 / total } else { 0 };
+    let pct = (answered * 100).checked_div(total).unwrap_or(0);
 
     println!("\n  {} {}", "📁".cyan(), name.bold());
     println!("    답변: {}/{} ({}%)", answered, total, pct);
@@ -496,7 +501,7 @@ fn show_single_status(name: &str, path: &PathBuf) -> Result<(), String> {
         println!("    gido spec new {}", name);
     } else {
         println!("\n  {} 미완료 질문이 있습니다.", "⚠".yellow());
-        println!("    gido plan resume {}", name);
+        println!("    gido project status");
     }
 
     Ok(())

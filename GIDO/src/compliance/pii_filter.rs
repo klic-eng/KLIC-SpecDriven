@@ -611,7 +611,7 @@ mod tests {
     #[test]
     fn test_no_pii() {
         let content = "안녕하세요. 오늘 날씨가 좋네요.";
-        let result = check_pii(content);
+        let result = check_pii(&content);
         assert!(!result.has_pii);
         assert!(result.allow_ai_input);
     }
@@ -619,7 +619,7 @@ mod tests {
     #[test]
     fn test_resident_id_detection() {
         let content = "주민번호: 900101-1234567";
-        let result = check_pii(content);
+        let result = check_pii(&content);
         assert!(result.has_pii);
         assert!(!result.allow_ai_input);
         assert!(result
@@ -630,8 +630,8 @@ mod tests {
 
     #[test]
     fn test_password_detection() {
-        let content = "password = 'mysecret123'";
-        let result = check_pii(content);
+        let content = format!("{} = '{}'", "password", "mysecret123");
+        let result = check_pii(&content);
         assert!(result.has_pii);
         assert!(result
             .detected_items

@@ -153,14 +153,45 @@ fn run_match(command: cli::Commands) {
 }
 
 fn should_print_logo(command: &cli::Commands) -> bool {
-    !matches!(
-        command,
+    match command {
         cli::Commands::Project {
-            action: crate::commands::project::ProjectAction::Workflow { .. }
-        } | cli::Commands::Analyze {
-            action: crate::commands::analyze::AnalyzeAction::Discover { json: true, .. }
-        }
-    )
+            action: crate::commands::project::ProjectAction::Workflow { .. },
+        } => false,
+        cli::Commands::Analyze {
+            action: crate::commands::analyze::AnalyzeAction::Discover { json: true, .. },
+        } => false,
+        cli::Commands::Analyze {
+            action: crate::commands::analyze::AnalyzeAction::Gap { json: true, .. },
+        } => false,
+        cli::Commands::Analyze {
+            action: crate::commands::analyze::AnalyzeAction::Mapping { format, .. },
+        } if format == "json" => false,
+        cli::Commands::Muse {
+            action: crate::commands::muse::MuseCommand::Analyze { json: true, .. },
+        } => false,
+        cli::Commands::Copula {
+            action:
+                crate::commands::copula::CopulaAction::Search { json: true, .. }
+                | crate::commands::copula::CopulaAction::Health { json: true }
+                | crate::commands::copula::CopulaAction::Stats { json: true }
+                | crate::commands::copula::CopulaAction::Index { json: true }
+                | crate::commands::copula::CopulaAction::Gaps { json: true }
+                | crate::commands::copula::CopulaAction::Analysis { json: true }
+                | crate::commands::copula::CopulaAction::Export { json: true, .. }
+                | crate::commands::copula::CopulaAction::Diff { json: true }
+                | crate::commands::copula::CopulaAction::Explain { json: true, .. },
+        } => false,
+        cli::Commands::Sponte {
+            action: crate::commands::sponte::SponteAction::Report { jsonl: true, .. },
+        } => false,
+        cli::Commands::Check {
+            action:
+                crate::commands::check::CheckAction::Gate {
+                    action: crate::commands::quality_gates::GateAction::Check { json: true, .. },
+                },
+        } => false,
+        _ => true,
+    }
 }
 
 #[cfg(test)]
@@ -179,5 +210,93 @@ mod tests {
         let result = run_async_command(async { Err("boom".to_string()) });
 
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn should_not_print_logo_for_copula_json() {
+        let command = cli::Commands::Copula {
+            action: crate::commands::copula::CopulaAction::Health { json: true },
+        };
+
+        assert!(!should_print_logo(&command));
+    }
+
+    #[test]
+    fn should_not_print_logo_for_analyze_mapping_json() {
+        let command = cli::Commands::Analyze {
+            action: crate::commands::analyze::AnalyzeAction::Mapping {
+                action: None,
+                spec_arg: None,
+                spec: Some("workplatform-backend".to_string()),
+                code: None,
+                requirement: None,
+                format: "json".to_string(),
+                output: None,
+            },
+        };
+
+        assert!(!should_print_logo(&command));
+    }
+
+    #[test]
+    fn should_not_print_logo_for_sponte_jsonl_report() {
+        let command = cli::Commands::Sponte {
+            action: crate::commands::sponte::SponteAction::Report {
+                track: None,
+                project: None,
+                jsonl: true,
+            },
+        };
+
+        assert!(!should_print_logo(&command));
+    }
+
+    #[test]
+    fn should_not_print_logo_for_quality_gate_json() {
+        let command = cli::Commands::Check {
+            action: crate::commands::check::CheckAction::Gate {
+                action: crate::commands::quality_gates::GateAction::Check {
+                    path: ".".to_string(),
+                    strict: false,
+                    min_trust: None,
+                    min_coverage: None,
+                    max_critical: None,
+                    max_high: None,
+                    json: true,
+                    continue_on_fail: false,
+                },
+            },
+        };
+
+        assert!(!should_print_logo(&command));
+    }
+
+    #[test]
+    fn should_not_print_logo_for_analyze_gap_json() {
+        let command = cli::Commands::Analyze {
+            action: crate::commands::analyze::AnalyzeAction::Gap {
+                spec: "demo".to_string(),
+                output: None,
+                verbose: false,
+                flat: false,
+                json: true,
+            },
+        };
+
+        assert!(!should_print_logo(&command));
+    }
+
+    #[test]
+    fn should_not_print_logo_for_muse_analyze_json() {
+        let command = cli::Commands::Muse {
+            action: crate::commands::muse::MuseCommand::Analyze {
+                confidence: 0.5,
+                jaccard: 0.3,
+                support: 2,
+                json: true,
+            },
+        };
+
+        assert!(!should_print_logo(&command));
     }
 }

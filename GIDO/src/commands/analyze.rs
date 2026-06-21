@@ -75,7 +75,31 @@ pub enum AnalyzeAction {
     Mapping {
         /// 하위 명령어
         #[command(subcommand)]
-        action: super::mapping::MappingAction,
+        action: Option<super::mapping::MappingAction>,
+
+        /// Legacy shorthand: spec ID to show
+        #[arg(value_name = "SPEC")]
+        spec_arg: Option<String>,
+
+        /// Legacy option: show mappings for a spec
+        #[arg(long)]
+        spec: Option<String>,
+
+        /// Legacy option: show requirements implemented by a code file
+        #[arg(long)]
+        code: Option<String>,
+
+        /// Legacy option: show implementation for a requirement ID
+        #[arg(long)]
+        requirement: Option<String>,
+
+        /// Legacy option: output format (text or json)
+        #[arg(long, default_value = "text")]
+        format: String,
+
+        /// Legacy option: write output to a file
+        #[arg(long)]
+        output: Option<String>,
     },
     /// 리버스 엔지니어링
     Reverse {
@@ -176,7 +200,27 @@ pub fn handle_analyze(action: AnalyzeAction) -> Result<(), String> {
                 color,
             })
         }
-        AnalyzeAction::Mapping { action } => super::mapping::handle_mapping(action),
+        AnalyzeAction::Mapping {
+            action,
+            spec_arg,
+            spec,
+            code,
+            requirement,
+            format,
+            output,
+        } => {
+            if let Some(action) = action {
+                super::mapping::handle_mapping(action)
+            } else {
+                super::mapping::handle_mapping_query(
+                    spec.or(spec_arg),
+                    code,
+                    requirement,
+                    &format,
+                    output,
+                )
+            }
+        }
         AnalyzeAction::Context {
             path,
             output,
@@ -458,16 +502,18 @@ fn handle_muse_analyze(
     min_support: usize,
     json_output: bool,
 ) -> Result<(), String> {
-    println!(
-        "{}",
-        "\n═══════════════════════════════════════════════════════════════".cyan()
-    );
-    println!("{}", "  MUSE Pattern Analysis (Phase 3)".cyan().bold());
-    println!(
-        "{}",
-        "═══════════════════════════════════════════════════════════════".cyan()
-    );
-    println!();
+    if !json_output {
+        println!(
+            "{}",
+            "\n═══════════════════════════════════════════════════════════════".cyan()
+        );
+        println!("{}", "  MUSE Pattern Analysis (Phase 3)".cyan().bold());
+        println!(
+            "{}",
+            "═══════════════════════════════════════════════════════════════".cyan()
+        );
+        println!();
+    }
 
     // 입력 데이터 로드 - gido_paths 사용 (런타임 observations)
     let input_path = input.unwrap_or_else(|| {
@@ -477,13 +523,15 @@ fn handle_muse_analyze(
     });
     let observations = load_observations(&input_path)?;
 
-    println!(
-        "{} {} observations loaded from {}",
-        "✓".green(),
-        observations.len(),
-        input_path
-    );
-    println!();
+    if !json_output {
+        println!(
+            "{} {} observations loaded from {}",
+            "✓".green(),
+            observations.len(),
+            input_path
+        );
+        println!();
+    }
 
     // 분석 엔진 생성
     let engine = AnalysisEngine::new()
@@ -496,7 +544,11 @@ fn handle_muse_analyze(
     let results = engine.analyze_all(&observations_value);
 
     if results.is_empty() {
-        println!("{} No patterns detected", "ℹ".blue());
+        if json_output {
+            println!("[]");
+        } else {
+            println!("{} No patterns detected", "ℹ".blue());
+        }
         return Ok(());
     }
 
@@ -520,7 +572,11 @@ fn load_observations(path: &str) -> Result<Vec<serde_json::Value>, String> {
     use std::fs::File;
     use std::io::{BufRead, BufReader};
 
-    let file = File::open(path).map_err(|e| format!("{} 열기 실패: {}", path, e))?;
+    let file = match File::open(path) {
+        Ok(file) => file,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => return Err(format!("{} 열기 실패: {}", path, err)),
+    };
     let reader = BufReader::new(file);
     let mut observations = Vec::new();
 
@@ -615,5 +671,21 @@ mod tests {
         let value = observations_to_value(&observations).expect("observations should serialize");
 
         assert!(value.is_array());
+    }
+
+    #[test]
+    fn load_observations_returns_empty_for_missing_file() {
+        let missing = std::env::temp_dir().join(format!(
+            "gido-missing-observations-{}.jsonl",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+
+        let observations =
+            load_observations(&missing.to_string_lossy()).expect("missing file should be empty");
+
+        assert!(observations.is_empty());
     }
 }

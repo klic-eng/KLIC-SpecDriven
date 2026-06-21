@@ -4,6 +4,7 @@
 
 use crate::commands::web::helpers::*;
 use crate::commands::web::types::*;
+use axum::extract::Path;
 use axum::response::Json;
 
 /// Spec validation handler - validates EARS format and RFC 2119 keywords
@@ -85,4 +86,34 @@ pub async fn validation_handler() -> Json<ValidationResponse> {
         specs: spec_validations,
         rfc2119_stats: rfc_stats,
     })
+}
+
+/// Spec-scoped validation alias for documented `/api/specs/{id}/validate`.
+pub async fn spec_validation_handler(Path(id): Path<String>) -> Json<ValidationResponse> {
+    let Json(mut response) = validation_handler().await;
+    response.specs.retain(|spec| spec.id == id);
+
+    let total_specs = response.specs.len() as u32;
+    let valid_specs = response.specs.iter().filter(|spec| spec.valid).count() as u32;
+    let invalid_specs = total_specs - valid_specs;
+    let errors = response
+        .specs
+        .iter()
+        .map(|spec| spec.errors.len() as u32)
+        .sum();
+    let warnings = response
+        .specs
+        .iter()
+        .map(|spec| spec.warnings.len() as u32)
+        .sum();
+
+    response.status = ValidationStatus {
+        total_specs,
+        valid_specs,
+        invalid_specs,
+        errors,
+        warnings,
+    };
+
+    Json(response)
 }

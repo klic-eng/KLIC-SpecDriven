@@ -88,7 +88,9 @@ impl MuseStore {
         if let Err(e) = mem.apply_ticket(ticket) {
             // Ticket may already be applied with equal or higher seq — that's fine.
             // Only warn if it's a genuine error.
-            eprintln!("[muse] ticket warning: {}", e);
+            if should_warn_ticket_error(&e.to_string()) {
+                eprintln!("[muse] ticket warning: {}", e);
+            }
         }
     }
 
@@ -438,6 +440,10 @@ impl MuseStore {
     }
 }
 
+fn should_warn_ticket_error(message: &str) -> bool {
+    !message.contains("Ticket sequence is out of order")
+}
+
 fn memvid_with_lock_retry<F, E>(mut op: F) -> Result<Memvid, String>
 where
     F: FnMut() -> Result<Memvid, E>,
@@ -598,6 +604,14 @@ mod tests {
 
         assert_eq!(result.unwrap(), "ok");
         assert_eq!(attempts.get(), 25);
+    }
+
+    #[test]
+    fn ticket_sequence_out_of_order_is_not_a_warning() {
+        assert!(!should_warn_ticket_error(
+            "Ticket sequence is out of order (expected > 2, got 1)"
+        ));
+        assert!(should_warn_ticket_error("signature verification failed"));
     }
 
     #[cfg(unix)]

@@ -220,7 +220,7 @@ pub async fn run_search(query: String) -> Result<(), String> {
     let solutions = store.load_solutions().await?;
 
     if solutions.is_empty() {
-        println!("Error KB is empty. Track some errors first.");
+        println!("Error solution KB is empty. Resolve tracked errors and run `gido muse error-db analyze` first.");
         return Ok(());
     }
 

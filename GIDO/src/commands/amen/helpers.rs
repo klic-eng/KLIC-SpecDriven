@@ -73,7 +73,7 @@ pub fn print_generation_result(result: &GenerationResult) {
     println!("\n  {}", "다음 단계:".yellow());
     println!(
         "    1. {} - 갭 분석",
-        format!("gido gap analyze {}", result.spec_name).cyan()
+        format!("gido analyze gap {}", result.spec_name).cyan()
     );
     println!("    2. {} - 테스트 실행", "cargo test".cyan());
     println!(

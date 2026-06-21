@@ -62,13 +62,13 @@ pub fn handle_status(spec_name: &str) -> Result<(), String> {
     println!("\n  {}", "권장 조치:".yellow());
     if gap_result.match_rate < 70.0 {
         println!(
-            "    {} gido amen {} --tdd --iterate",
+            "    {} gido code create {} --iterate",
             "→".dimmed(),
             spec_name
         );
         println!("      TDD 모드로 자동 반복 개선 권장");
     } else if gap_result.match_rate < 90.0 {
-        println!("    {} gido amen {}", "→".dimmed(), spec_name);
+        println!("    {} gido code create {}", "→".dimmed(), spec_name);
         println!("      추가 구현 필요");
     } else {
         println!("    {} 구현 완료 상태", "✅".green());

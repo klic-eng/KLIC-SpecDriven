@@ -165,7 +165,7 @@ Phase 1 (MVP)         Phase 2 (Core)       Phase 3 (Product)
 ### MVP-Only Plan
 
 ```bash
-gido project plan user-auth --tier mvp
+/gido:project:plan user-auth --tier mvp
 ```
 
 Only plans MVP requirements, ignores Core/Product/RFP.
@@ -173,7 +173,7 @@ Only plans MVP requirements, ignores Core/Product/RFP.
 ### Export as Tasks
 
 ```bash
-gido project plan user-auth --output tasks
+/gido:project:plan user-auth --output tasks
 ```
 
 **출력:**
@@ -188,7 +188,7 @@ gido project plan user-auth --output tasks
 ### Export as JSON
 
 ```bash
-gido project plan user-auth --output json
+/gido:project:plan user-auth --output json
 ```
 
 **출력:**
@@ -271,15 +271,15 @@ Always implement MVP first. Add Core/Product features incrementally.
 **Good:**
 ```bash
 # MVP first, validate, then expand
-gido project plan feature --tier mvp
+/gido:project:plan feature --tier mvp
 gido tdd feature  # Implement MVP
-gido project plan feature --tier core  # Add Core
+/gido:project:plan feature --tier core  # Add Core
 ```
 
 **Bad:**
 ```bash
 # Everything at once = overwhelm
-gido project plan feature  # Plans all tiers
+/gido:project:plan feature  # Plans all tiers
 ```
 
 ### 2. Respect Dependencies
@@ -327,4 +327,3 @@ Before implementation starts:
 2. **Generate Code**: `gido code create feature`
 3. **Track Progress**: Check off tasks in plan
 4. **Validate**: `gido verify feature` (when complete)
-

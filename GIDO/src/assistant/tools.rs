@@ -376,7 +376,7 @@ impl ToolExecutor {
                 // 권장 조치
                 if result.match_rate < 70.0 {
                     output.push_str("\n### 💡 권장 조치\n");
-                    output.push_str("매치율이 70% 미만입니다. `gido amen --iterate` 명령으로 자동 개선을 권장합니다.\n");
+                    output.push_str("매치율이 70% 미만입니다. `gido code create <spec> --iterate` 명령으로 자동 개선을 권장합니다.\n");
                 }
 
                 ToolResult::Success {

@@ -97,7 +97,7 @@ fn handle_show(detail: bool) -> Result<(), String> {
     if specs.is_empty() {
         println!("\n  {} 등록된 스펙이 없습니다.", "📭".dimmed());
         println!("\n  {} 스펙 생성:", "→".dimmed());
-        println!("    gido plan start --name <name>   # 기획부터 시작");
+        println!("    /gido:project:plan <name>       # 기획부터 시작");
         println!("    gido spec new <name>            # 직접 스펙 작성");
         return Ok(());
     }
@@ -164,9 +164,15 @@ fn handle_show(detail: bool) -> Result<(), String> {
     println!("  {}", "─".repeat(40));
 
     if let Some(in_prog) = specs.iter().find(|s| s.status == SpecStatus::InProgress) {
-        println!("    gido amen {}    # 진행중인 기도 완료", in_prog.name);
+        println!(
+            "    gido code create {} --iterate    # 진행중인 기도 개선",
+            in_prog.name
+        );
     } else if let Some(pending_spec) = specs.iter().find(|s| s.status == SpecStatus::Pending) {
-        println!("    gido amen {}    # 새 기도 시작", pending_spec.name);
+        println!(
+            "    gido code create {}    # 새 기도 시작",
+            pending_spec.name
+        );
     } else {
         println!("    gido spec new <name>    # 새 스펙 생성");
     }
@@ -255,11 +261,11 @@ fn handle_spec(name: &str) -> Result<(), String> {
 
     match spec_status {
         SpecStatus::Pending => {
-            println!("    gido amen {}    # TDD 구현 시작", name);
+            println!("    gido code create {}    # TDD 구현 시작", name);
         }
         SpecStatus::InProgress => {
-            println!("    gido gap analyze {}    # Gap 분석", name);
-            println!("    gido amen {} --iterate    # 반복 개선", name);
+            println!("    gido analyze gap {}    # Gap 분석", name);
+            println!("    gido code create {} --iterate    # 반복 개선", name);
         }
         SpecStatus::Completed => {
             println!("    gido spec archive {}    # 완료 아카이브", name);
@@ -320,11 +326,9 @@ fn collect_specs() -> Result<Vec<SpecInfo>, String> {
             0
         };
 
-        let progress_pct = if requirements_count > 0 {
-            (implemented_count * 100 / requirements_count) as u8
-        } else {
-            0
-        };
+        let progress_pct = (implemented_count * 100)
+            .checked_div(requirements_count)
+            .unwrap_or(0) as u8;
 
         specs.push(SpecInfo {
             name: name.to_string(),

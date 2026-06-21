@@ -1,7 +1,7 @@
 ---
 name: gido:project:plan
 description: 티어별 계획
-cli_command: gido project plan [feature]
+cli_command: /gido:project:plan [feature]
 category: project
 arguments:
   - name: feature
@@ -17,11 +17,11 @@ arguments:
     required: false
     type: string
 examples:
-  - command: gido project plan user-auth
+  - command: /gido:project:plan user-auth
     description: Create full implementation plan for user-auth
-  - command: gido project plan payment --tier mvp
+  - command: /gido:project:plan payment --tier mvp
     description: Plan MVP tier only
-  - command: gido project plan --output json
+  - command: /gido:project:plan --output json
     description: Export plan as JSON
 related:
   - gido:project:init

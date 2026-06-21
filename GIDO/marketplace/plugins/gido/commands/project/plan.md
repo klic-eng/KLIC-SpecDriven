@@ -1,7 +1,7 @@
 ---
 name: gido:project:plan
 description: 티어별 구현 계획 (스펙 → 단계별 tasks.md)
-cli_command: gido project plan [feature]
+cli_command: /gido:project:plan [feature]
 category: project
 arguments:
   - name: feature
@@ -18,9 +18,9 @@ options:
     required: false
     type: string
 examples:
-  - command: gido project plan user-auth
+  - command: /gido:project:plan user-auth
     description: Create full implementation plan for user-auth
-  - command: gido project plan payment --tier mvp
+  - command: /gido:project:plan payment --tier mvp
     description: Plan MVP tier only
 related:
   - gido:project:init
@@ -42,7 +42,7 @@ workflows:
 > 검증된 스펙을 단계별(MVP → Core → Product → RFP) 구현 계획으로 변환한다.
 > **핵심 원칙**: 계획 먼저, 코드는 그다음. 계획 없이 구현을 시작하지 않는다 (K-INV-007, K-DESIGN-001).
 
-> ⚠️ `gido project plan`은 CLI 서브커맨드가 아니라 **이 커맨드 문서가 구동하는 워크플로우**다. 아래 단계를 직접 수행한다.
+> ⚠️ `/gido:project:plan`은 CLI 서브커맨드가 아니라 **이 커맨드 문서가 구동하는 워크플로우**다. 아래 단계를 직접 수행한다.
 
 ## When to Use
 - 스펙 검증 통과 후, 구현 착수 전

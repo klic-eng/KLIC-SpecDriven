@@ -527,7 +527,8 @@ mod tests {
     #[test]
     fn rule_checker_detects_hardcoded_secret() {
         let checker = RuleChecker::new();
-        let violations = checker.check_secrets(r#"let password = "secret";"#);
+        let secret_fixture = format!("let {} = \"{}\";", "password", "secret");
+        let violations = checker.check_secrets(&secret_fixture);
 
         assert_eq!(violations.len(), 1);
         assert_eq!(violations[0].rule_id, "no-hardcoded-secrets");

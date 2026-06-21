@@ -4,6 +4,7 @@
 
 use clap::Subcommand;
 use colored::Colorize;
+use std::path::{Component, Path, PathBuf};
 
 /// Code 액션
 #[derive(Subcommand, Clone)]
@@ -72,6 +73,8 @@ pub enum CodeAction {
 pub fn handle_code(action: CodeAction) -> Result<(), String> {
     match action {
         CodeAction::Create { spec, .. } => {
+            let req_path =
+                resolve_code_create_spec_path(&crate::gido_paths::project_root(), &spec)?;
             eprintln!(
                 "\n{}",
                 "⚠️  DEPRECATED: This command has been moved to Claude Code Skills."
@@ -84,7 +87,7 @@ pub fn handle_code(action: CodeAction) -> Result<(), String> {
             eprintln!("     • Full LLM context for better code generation");
             eprintln!("     • Interactive TDD workflow");
             eprintln!("     • Can ask questions during implementation");
-            eprintln!("\n  Spec: .gido/specs/{}/requirements.md\n", spec);
+            eprintln!("\n  Spec: {}\n", req_path.display());
             Ok(())
         }
         CodeAction::Analyze { path } => {
@@ -125,5 +128,66 @@ pub fn handle_code(action: CodeAction) -> Result<(), String> {
                 verbose: false,
             })
         }
+    }
+}
+
+fn resolve_code_create_spec_path(project_root: &Path, spec: &str) -> Result<PathBuf, String> {
+    let mut components = Path::new(spec).components();
+    let Some(Component::Normal(_)) = components.next() else {
+        return Err(format!("잘못된 스펙 이름: {}", spec));
+    };
+    if components.next().is_some() {
+        return Err(format!("잘못된 스펙 이름: {}", spec));
+    }
+
+    let req_path = project_root
+        .join(".gido")
+        .join("specs")
+        .join(spec)
+        .join("requirements.md");
+
+    if req_path.is_file() {
+        Ok(req_path)
+    } else {
+        Err(format!(
+            "스펙을 찾을 수 없습니다: {}. 먼저 `gido spec new {}`를 실행하세요.",
+            spec, spec
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_code_create_spec_path;
+    use std::fs;
+
+    #[test]
+    fn resolve_code_create_spec_path_requires_existing_requirements() {
+        let root = tempfile::tempdir().unwrap();
+
+        let err = resolve_code_create_spec_path(root.path(), "missing").unwrap_err();
+
+        assert!(err.contains("스펙을 찾을 수 없습니다"));
+    }
+
+    #[test]
+    fn resolve_code_create_spec_path_rejects_path_traversal() {
+        let root = tempfile::tempdir().unwrap();
+
+        let err = resolve_code_create_spec_path(root.path(), "../secret").unwrap_err();
+
+        assert!(err.contains("잘못된 스펙 이름"));
+    }
+
+    #[test]
+    fn resolve_code_create_spec_path_returns_existing_requirements() {
+        let root = tempfile::tempdir().unwrap();
+        let spec_dir = root.path().join(".gido/specs/demo");
+        fs::create_dir_all(&spec_dir).unwrap();
+        fs::write(spec_dir.join("requirements.md"), "# demo").unwrap();
+
+        let path = resolve_code_create_spec_path(root.path(), "demo").unwrap();
+
+        assert_eq!(path, spec_dir.join("requirements.md"));
     }
 }

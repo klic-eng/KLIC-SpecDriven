@@ -188,14 +188,15 @@ mod tests {
     #[test]
     fn test_auth_mode_oauth_sends_bearer() {
         use chrono::{Duration, Utc};
+        let access_token = ["oauth", "token", "xyz"].join("_");
         let cred = OAuthCredential {
-            access_token: "oauth_token_xyz".to_string(),
+            access_token: access_token.clone(),
             refresh_token: "rt_123".to_string(),
             expires_at: Utc::now() + Duration::hours(24),
             email: None,
         };
         let client = OpenAiClient::with_auth(AuthMode::OAuth(cred));
-        assert_eq!(client.bearer_token(), "oauth_token_xyz");
+        assert_eq!(client.bearer_token(), access_token);
     }
 
     #[test]

@@ -175,10 +175,9 @@ graph LR
 ## Deprecated Commands
 
 ```bash
-# Old command (deprecated, still works)
+# Old command (removed from CLI)
 gido amen <spec>
 
-# New command (preferred)
+# Current CLI command
 gido code create <spec>
 ```
-

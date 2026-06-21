@@ -133,7 +133,7 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
                     "Compliance",
                     super::compliance::handle_compliance(
                         super::compliance::ComplianceAction::Check {
-                            file: ".".to_string(),
+                            file: all_compliance_target(),
                         },
                     ),
                 ),
@@ -176,6 +176,22 @@ pub fn handle_check(action: CheckAction) -> Result<(), String> {
             Ok(())
         }
     }
+}
+
+fn all_compliance_target() -> String {
+    let candidates = [
+        Path::new("Cargo.toml").to_path_buf(),
+        Path::new("README.md").to_path_buf(),
+        crate::gido_paths::gido_dir().join("muse").join("SOUL.md"),
+        crate::gido_paths::gido_dir().join("muse").join("MEMORY.md"),
+        crate::gido_paths::constitution_toml(),
+    ];
+
+    candidates
+        .into_iter()
+        .find(|path| path.is_file())
+        .map(|path| path.to_string_lossy().to_string())
+        .unwrap_or_else(|| "Cargo.toml".to_string())
 }
 
 /// K-INV 구조적 불변성 검사 핸들러
@@ -354,5 +370,17 @@ fn collect_source_files(path: &Path, files: &mut Vec<String>) {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn all_compliance_target_uses_a_file_not_directory() {
+        let target = all_compliance_target();
+
+        assert!(Path::new(&target).is_file(), "{target} must be a file");
     }
 }

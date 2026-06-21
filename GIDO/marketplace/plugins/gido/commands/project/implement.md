@@ -1,7 +1,7 @@
 ---
 name: gido:project:implement
 description: 스펙 티어별 순차 TDD 구현
-cli_command: gido project implement [feature] [options]
+cli_command: /gido:project:implement [feature] [options]
 category: implementation
 arguments:
   - name: feature
@@ -22,9 +22,9 @@ options:
     required: false
     type: boolean
 examples:
-  - command: gido project implement draft-publish
+  - command: /gido:project:implement draft-publish
     description: Implement all tasks sequentially
-  - command: gido project implement --task 2.1
+  - command: /gido:project:implement --task 2.1
     description: Start from specific task
 related:
   - gido:harness:plan
@@ -34,8 +34,8 @@ related:
 workflows:
   - name: "Sequential Implementation Workflow"
     steps:
-      - gido project plan <feature>
-      - gido project implement <feature>
+      - /gido:project:plan <feature>
+      - /gido:project:implement <feature>
       - gido harness verify
       - gido harness review
 ---

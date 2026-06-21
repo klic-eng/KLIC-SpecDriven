@@ -374,10 +374,10 @@ fn handle_id(id: &str, search_code: bool, code_path: &str) -> Result<(), String>
     if !found_in_specs.is_empty() {
         let spec_name = &found_in_specs[0].0;
         println!(
-            "    gido sync check {} --verbose    # 동기화 상태",
+            "    gido analyze sync {}            # 동기화 상태",
             spec_name
         );
-        println!("    gido gap analyze {}             # 갭 분석", spec_name);
+        println!("    gido analyze gap {}             # 갭 분석", spec_name);
     }
 
     Ok(())

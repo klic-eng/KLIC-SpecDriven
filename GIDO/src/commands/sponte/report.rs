@@ -26,7 +26,9 @@ pub fn handle_report(
     let entries = scan_sponte_entries(&root, track, project);
 
     if entries.is_empty() {
-        println!("결과 없음: 실험 기록이 없습니다.");
+        if !jsonl {
+            println!("결과 없음: 실험 기록이 없습니다.");
+        }
         return Ok(());
     }
 

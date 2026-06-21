@@ -7,6 +7,13 @@ use super::types::{ErrorEntry, ErrorSolution};
 use crate::muse::scopes::ScopeRegistry;
 use crate::muse::shared_store::shared_muse_store;
 use std::collections::HashMap;
+use std::sync::OnceLock;
+use std::time::Duration;
+
+const LOCK_RETRY_ATTEMPTS: u64 = 8;
+const LOCK_RETRY_BASE_DELAY_MS: u64 = 25;
+const LOCK_RETRY_MAX_DELAY_MS: u64 = 250;
+static TANTIVY_WRITER_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
 
 /// Statistics about errors in the knowledge base
 #[derive(Debug, Clone)]
@@ -97,9 +104,12 @@ impl ErrorDbStore {
         let uri = format!("{}{}", ScopeRegistry::MUSE_ERROR, entry.id);
         let json = serde_json::to_string(&entry)
             .map_err(|e| format!("Failed to serialize error entry: {}", e))?;
-        self.store
-            .put_and_commit(&uri, &entry.id, json.as_bytes(), vec![])
-            .await?;
+        retry_lock_busy_async(|| async {
+            self.store
+                .put_and_commit(&uri, &entry.id, json.as_bytes(), vec![])
+                .await
+        })
+        .await?;
         Ok(())
     }
 
@@ -118,9 +128,12 @@ impl ErrorDbStore {
         let uri = format!("{}{}", ScopeRegistry::MUSE_ERROR_SOLUTION, solution.id);
         let json = serde_json::to_string(&solution)
             .map_err(|e| format!("Failed to serialize error solution: {}", e))?;
-        self.store
-            .put_and_commit(&uri, &solution.id, json.as_bytes(), vec![])
-            .await?;
+        retry_lock_busy_async(|| async {
+            self.store
+                .put_and_commit(&uri, &solution.id, json.as_bytes(), vec![])
+                .await
+        })
+        .await?;
         Ok(())
     }
 
@@ -140,9 +153,12 @@ impl ErrorDbStore {
             let uri = format!("{}{}", ScopeRegistry::MUSE_ERROR, entry.id);
             let json = serde_json::to_string(entry)
                 .map_err(|e| format!("Failed to serialize resolved entry: {}", e))?;
-            self.store
-                .put_and_commit(&uri, &entry.id, json.as_bytes(), vec![])
-                .await?;
+            retry_lock_busy_async(|| async {
+                self.store
+                    .put_and_commit(&uri, &entry.id, json.as_bytes(), vec![])
+                    .await
+            })
+            .await?;
             Ok(())
         } else {
             Err(format!("Error {} not found", error_id))
@@ -165,7 +181,7 @@ impl ErrorDbStore {
                     .unwrap_or(false)
             })
             .collect();
-        filtered.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+        filtered.sort_by_key(|entry| std::cmp::Reverse(entry.timestamp));
         filtered.truncate(limit);
         Ok(filtered)
     }
@@ -202,6 +218,43 @@ impl ErrorDbStore {
             by_tool,
         })
     }
+}
+
+async fn retry_lock_busy_async<T, Fut, F>(mut op: F) -> Result<T, String>
+where
+    Fut: std::future::Future<Output = Result<T, String>>,
+    F: FnMut() -> Fut,
+{
+    let lock = TANTIVY_WRITER_LOCK.get_or_init(|| tokio::sync::Mutex::new(()));
+    let _guard = lock.lock().await;
+    let mut last_error = None;
+    for attempt in 0..LOCK_RETRY_ATTEMPTS {
+        match op().await {
+            Ok(value) => return Ok(value),
+            Err(err) => {
+                if !is_lock_busy_error(&err) {
+                    return Err(err);
+                }
+                last_error = Some(err);
+                if attempt + 1 < LOCK_RETRY_ATTEMPTS {
+                    tokio::time::sleep(lock_retry_delay(attempt)).await;
+                }
+            }
+        }
+    }
+
+    Err(last_error.unwrap_or_else(|| "Lock-busy operation failed".to_string()))
+}
+
+fn is_lock_busy_error(message: &str) -> bool {
+    message.contains("LockBusy")
+        || message.contains("Failed to acquire Lockfile")
+        || message.contains("Failed to acquire index lock")
+        || message.contains("index writer unavailable")
+}
+
+fn lock_retry_delay(attempt: u64) -> Duration {
+    Duration::from_millis((LOCK_RETRY_BASE_DELAY_MS * (attempt + 1)).min(LOCK_RETRY_MAX_DELAY_MS))
 }
 
 #[cfg(test)]

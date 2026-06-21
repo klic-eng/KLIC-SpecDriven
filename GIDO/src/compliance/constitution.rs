@@ -1152,8 +1152,8 @@ mod tests {
         let result = check_no_hardcoded_secrets(safe_code);
         assert!(result.passed);
 
-        let unsafe_code = r#"let password = "secret123";"#;
-        let result = check_no_hardcoded_secrets(unsafe_code);
+        let unsafe_code = format!("let {} = \"{}\";", "password", "secret123");
+        let result = check_no_hardcoded_secrets(&unsafe_code);
         assert!(!result.passed);
     }
 

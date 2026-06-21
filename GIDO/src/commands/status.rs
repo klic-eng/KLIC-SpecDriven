@@ -182,11 +182,7 @@ fn check_specs_status() -> Result<(), String> {
             if let Ok(content) = fs::read_to_string(&tasks_path) {
                 let total = content.matches("- [ ]").count() + content.matches("- [x]").count();
                 let done = content.matches("- [x]").count();
-                if total > 0 {
-                    done * 100 / total
-                } else {
-                    0
-                }
+                (done * 100).checked_div(total).unwrap_or(0)
             } else {
                 0
             }
@@ -335,16 +331,56 @@ fn suggest_next_steps() -> Result<(), String> {
             }
         }
 
-        if needs_validation {
-            println!("    1. {} - 스펙 검증", "gido spec validate".cyan());
-            println!("    2. {} - 구현 계획 수립", "gido plan".cyan());
-        } else {
-            println!("    1. {} - TDD 구현 시작", "gido amen".cyan());
-            println!("    2. {} - 새 스펙 생성", "gido spec new <name>".cyan());
+        for (index, (command, description)) in
+            next_step_commands(needs_validation).iter().enumerate()
+        {
+            println!("    {}. {} - {}", index + 1, command.cyan(), description);
         }
     }
 
     println!("    {} - 도움말", "gido help".cyan());
 
     Ok(())
+}
+
+fn next_step_commands(needs_validation: bool) -> Vec<(&'static str, &'static str)> {
+    if needs_validation {
+        vec![
+            ("gido spec validate", "스펙 검증"),
+            ("/gido:project:plan <spec>", "구현 계획 수립"),
+        ]
+    } else {
+        vec![
+            ("gido code create <spec>", "TDD 구현 시작"),
+            ("gido spec new <name>", "새 스펙 생성"),
+        ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_step_commands;
+
+    #[test]
+    fn next_step_commands_use_current_cli_surface() {
+        let validation_commands: Vec<_> = next_step_commands(true)
+            .into_iter()
+            .map(|(command, _)| command)
+            .collect();
+        let implementation_commands: Vec<_> = next_step_commands(false)
+            .into_iter()
+            .map(|(command, _)| command)
+            .collect();
+
+        assert_eq!(
+            validation_commands,
+            vec!["gido spec validate", "/gido:project:plan <spec>"]
+        );
+        assert_eq!(
+            implementation_commands,
+            vec!["gido code create <spec>", "gido spec new <name>"]
+        );
+        assert!(!validation_commands.contains(&"gido plan"));
+        assert!(!implementation_commands.contains(&"gido amen"));
+    }
 }

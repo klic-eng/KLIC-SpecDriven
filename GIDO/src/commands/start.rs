@@ -263,10 +263,10 @@ fn handle_active_specs(specs: Vec<String>) -> Result<(), String> {
     println!("\n  {}", "권장 다음 단계:".yellow().bold());
 
     let options = vec![
-        "구현 계획 수립 (gido plan)",
-        "TDD 구현 시작 (gido amen)",
-        "스펙 상태 확인 (gido status)",
-        "코드 리뷰 (gido review)",
+        "구현 계획 수립 (/gido:project:plan)",
+        "TDD 구현 시작 (gido code create)",
+        "스펙 상태 확인 (gido project status)",
+        "코드 리뷰 (gido code review)",
     ];
 
     let selection = Select::with_theme(&ColorfulTheme::default())
@@ -286,7 +286,7 @@ fn handle_active_specs(specs: Vec<String>) -> Result<(), String> {
             println!(
                 "\n  실행: {}",
                 format!(
-                    "gido plan {}",
+                    "/gido:project:plan {}",
                     specs.first().unwrap_or(&"<name>".to_string())
                 )
                 .cyan()
@@ -297,7 +297,7 @@ fn handle_active_specs(specs: Vec<String>) -> Result<(), String> {
             println!(
                 "\n  실행: {}",
                 format!(
-                    "gido amen {}",
+                    "gido code create {}",
                     specs.first().unwrap_or(&"<name>".to_string())
                 )
                 .cyan()
@@ -305,10 +305,10 @@ fn handle_active_specs(specs: Vec<String>) -> Result<(), String> {
             println!("  스펙 → 코드 TDD 구현을 시작합니다.");
         }
         2 => {
-            println!("\n  실행: {}", "gido status".cyan());
+            println!("\n  실행: {}", "gido project status".cyan());
         }
         3 => {
-            println!("\n  실행: {}", "gido review".cyan());
+            println!("\n  실행: {}", "gido code review".cyan());
         }
         _ => {}
     }
@@ -324,8 +324,8 @@ fn handle_all_completed() -> Result<(), String> {
 
     let options = vec![
         "새 기능 스펙 추가 (gido spec new)",
-        "프로젝트 상태 확인 (gido status)",
-        "컴플라이언스 검사 (gido compliance project)",
+        "프로젝트 상태 확인 (gido project status)",
+        "컴플라이언스 검사 (gido check compliance)",
         "완료된 스펙 목록 (gido spec list)",
     ];
 
@@ -346,10 +346,10 @@ fn handle_all_completed() -> Result<(), String> {
             println!("\n  실행: {}", "gido spec new <feature-name>".cyan());
         }
         1 => {
-            println!("\n  실행: {}", "gido status".cyan());
+            println!("\n  실행: {}", "gido project status".cyan());
         }
         2 => {
-            println!("\n  실행: {}", "gido compliance project".cyan());
+            println!("\n  실행: {}", "gido check compliance".cyan());
             println!("  프로젝트 전체의 AI 기본법 준수 상태를 검사합니다.");
         }
         3 => {

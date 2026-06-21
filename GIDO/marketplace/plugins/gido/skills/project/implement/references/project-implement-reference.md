@@ -1,7 +1,7 @@
 ## 요구사항 (EARS + RFC 2119)
 
 🟢 **[G-SFR-IMPL-001]** MVP
-WHEN 사용자가 `gido project implement <feature>` 커맨드를 실행하면,
+WHEN 사용자가 `/gido:project:implement <feature>` 커맨드를 실행하면,
 시스템은 `.gido/specs/{feature}/tasks.md` 파일을 탐색하여 작업 목록을 로드하고
 첫 번째 대기 중인 작업부터 TDD 사이클(RED→GREEN→REFACTOR)을 **MUST** 시작한다.
 
@@ -79,7 +79,7 @@ tasks.md 탐색 (.gido/specs/{feature}/tasks.md 또는 ./tasks.md)
 
 - 테스트가 실패한 상태에서 다음 작업으로 진행하는 것은 **절대 금지** (NEVER)
 - 커버리지 80% 미만인 작업을 완료 처리하는 것은 **금지**
-- `tasks.md` 없이 구현을 시작하는 것은 **금지** — 반드시 `/gido:plan` 먼저 실행
+- `tasks.md` 없이 구현을 시작하는 것은 **금지** — 반드시 `/gido:project:plan` 먼저 실행
 - RED 단계를 건너뛰고 바로 구현 코드를 작성하는 것은 **절대 금지** (K-TDD-001 위반)
 - 스펙에 정의되지 않은 기능을 작업 중 추가하는 것은 **금지** (K-SPEC-001 위반)
 
@@ -188,7 +188,7 @@ THE SYSTEM SHALL 필수 필드를 검증해야 한다 (MUST)
 
 | 상황 | 에러 메시지 | 종료 코드 | 복구 방법 |
 |------|-------------|-----------|-----------|
-| `tasks.md` 없음 | "No tasks found" | 1 | `/gido:plan` 실행 후 재시도 |
+| `tasks.md` 없음 | "No tasks found" | 1 | `/gido:project:plan` 실행 후 재시도 |
 | 잘못된 작업 번호 | "Task not found: {번호}" | 2 | `--list`로 유효 번호 확인 |
 | 테스트 실패 | "Tests failing: {상세}" | 3 | 구현 코드 수정 후 재실행 |
 | 커버리지 부족 | "Coverage {N}% < 80%" | 3 | 추가 테스트 작성 |
@@ -203,7 +203,7 @@ THE SYSTEM SHALL 필수 필드를 검증해야 한다 (MUST)
 - **동일 feature에 대해 여러 세션이 동시 실행**: 잠금 파일(`.gido/specs/{feature}/.lock`)로 충돌 방지
 - **tasks.md 형식이 올바르지 않은 경우**: 파싱 에러 + 올바른 형식 예시 제시
 - **중간 작업에서 `q`로 종료 후 tasks.md가 손상된 경우**: 체크포인트에서 복원
-- **작업 세트가 비어있는 경우**: tasks.md는 존재하나 작업이 0개인 경우 "No tasks defined" 메시지 출력 + `/gido:plan` 안내
+- **작업 세트가 비어있는 경우**: tasks.md는 존재하나 작업이 0개인 경우 "No tasks defined" 메시지 출력 + `/gido:project:plan` 안내
 - **구현 중 스펙 변경 요청이 발생한 경우**: 현재 작업을 체크포인트로 저장 후 중단, 스펙 갱신 후 `--continue`로 재개 안내
 - **대안 브랜치에서 실행 시**: 메인 브랜치가 아닌 feature 브랜치에서 실행 시 현재 브랜치 이름을 확인하고 경고 없이 진행
 - **작업 변경 요청 (순서 변경)**: 사용자가 `--task`로 순서를 변경하려 할 때 건너뛴 작업 대안 목록을 **SHOULD** 제시
@@ -346,7 +346,7 @@ Review code before continuing? [Y/n]
 
 ```bash
 # 1. Generate tasks
-/gido:plan draft-publish
+/gido:project:plan draft-publish
 
 # 2. Review tasks
 gido implement --list

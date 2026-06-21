@@ -5,6 +5,7 @@ use gido::mapping::{
     normalize_mapping_file_path, resolve_mapping_file_path, FunctionScanner, MappingEntry,
     MappingFile, MappingManager,
 };
+use serde::Serialize;
 use std::path::{Path, PathBuf};
 
 #[derive(Subcommand, Clone)]
@@ -73,6 +74,136 @@ pub fn handle_mapping(action: MappingAction) -> std::result::Result<(), String> 
         MappingAction::Init { from_gap } => init_mappings(&project_root, from_gap),
         MappingAction::Quality { spec_id, json } => quality_analysis(&project_root, spec_id, json),
     }
+}
+
+#[derive(Serialize)]
+struct MappingQueryResult<'a> {
+    query: &'a str,
+    matches: Vec<MappingQueryMatch<'a>>,
+}
+
+#[derive(Serialize)]
+struct MappingQueryMatch<'a> {
+    spec_id: &'a str,
+    files: &'a [String],
+    functions: &'a [String],
+    tests: &'a [String],
+    quality_rules: &'a [String],
+}
+
+pub fn handle_mapping_query(
+    spec: Option<String>,
+    code: Option<String>,
+    requirement: Option<String>,
+    format: &str,
+    output: Option<String>,
+) -> std::result::Result<(), String> {
+    let manager = MappingManager::new();
+    let mapping_file = manager.load()?;
+
+    let query = if let Some(spec) = spec {
+        ("spec", spec)
+    } else if let Some(code) = code {
+        ("code", code)
+    } else if let Some(requirement) = requirement {
+        ("requirement", requirement)
+    } else {
+        ("all", String::new())
+    };
+
+    let matches = query_mapping(&mapping_file, query.0, &query.1);
+    let rendered = if format == "json" {
+        serde_json::to_string_pretty(&MappingQueryResult {
+            query: if query.1.is_empty() {
+                query.0
+            } else {
+                &query.1
+            },
+            matches,
+        })
+        .map_err(|err| format!("serialize mapping query: {err}"))?
+    } else {
+        render_mapping_query(query.0, &query.1, &matches)
+    };
+
+    if let Some(output) = output {
+        std::fs::write(&output, rendered).map_err(|err| format!("write mapping output: {err}"))?;
+    } else {
+        println!("{rendered}");
+    }
+
+    Ok(())
+}
+
+fn query_mapping<'a>(
+    mapping_file: &'a MappingFile,
+    query_kind: &str,
+    query: &str,
+) -> Vec<MappingQueryMatch<'a>> {
+    mapping_file
+        .mappings
+        .iter()
+        .filter(|(spec_id, entry)| match query_kind {
+            "spec" | "requirement" => spec_id.as_str() == query,
+            "code" => {
+                entry.files.iter().any(|file| file == query)
+                    || entry.functions.iter().any(|function| function == query)
+                    || entry.tests.iter().any(|test| test == query)
+            }
+            _ => true,
+        })
+        .map(|(spec_id, entry)| MappingQueryMatch {
+            spec_id,
+            files: &entry.files,
+            functions: &entry.functions,
+            tests: &entry.tests,
+            quality_rules: &entry.quality_rules,
+        })
+        .collect()
+}
+
+fn render_mapping_query(
+    query_kind: &str,
+    query: &str,
+    matches: &[MappingQueryMatch<'_>],
+) -> String {
+    let title = if query.is_empty() {
+        "스펙-코드 매핑".to_string()
+    } else {
+        format!("스펙-코드 매핑: {query}")
+    };
+    let mut out = String::new();
+    out.push_str(&title);
+    out.push('\n');
+
+    if matches.is_empty() {
+        out.push_str(match query_kind {
+            "code" => "해당 코드 파일/함수/테스트에 대한 매핑을 찾을 수 없습니다\n",
+            "requirement" => "해당 요구사항에 대한 매핑을 찾을 수 없습니다\n",
+            "spec" => "해당 스펙에 대한 매핑을 찾을 수 없습니다\n",
+            _ => "매핑을 찾을 수 없습니다\n",
+        });
+        return out;
+    }
+
+    for matched in matches {
+        out.push_str(&format!("\n{}\n", matched.spec_id));
+        out.push_str(&format!("  파일: {}\n", matched.files.len()));
+        for file in matched.files {
+            out.push_str(&format!("    - {file}\n"));
+        }
+        out.push_str(&format!("  함수: {}\n", matched.functions.len()));
+        for function in matched.functions {
+            out.push_str(&format!("    - {function}\n"));
+        }
+        out.push_str(&format!("  테스트: {}\n", matched.tests.len()));
+        for test in matched.tests {
+            out.push_str(&format!("    - {test}\n"));
+        }
+        out.push_str(&format!("  품질 규칙: {}\n", matched.quality_rules.len()));
+    }
+
+    out
 }
 
 fn add_mapping(

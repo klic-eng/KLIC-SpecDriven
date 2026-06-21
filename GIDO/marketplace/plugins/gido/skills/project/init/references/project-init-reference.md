@@ -191,7 +191,7 @@ graph LR
 📋 Next Steps:
   1. Edit requirements: .gido/specs/{name}/requirements.md
   2. Validate spec:     gido spec validate {name}
-  3. Plan implementation: gido project plan {name}
+  3. Plan implementation: /gido:project:plan {name}
   4. Start coding:      gido code create {name}
 ```
 
@@ -219,4 +219,3 @@ graph LR
 
 - **에이전트 호출 시점**: `--from-legacy` 플래그 사용 시 `analyze:reverse` 에이전트를 자동 호출하며, 에이전트 호출 실패 시 빈 템플릿으로 폴백한다.
 - **Agent 도구 출력**: 역추출 Agent 도구의 출력은 requirements.md에 직접 기록되며, 사용자 검토를 **MUST** 요청한다.
-

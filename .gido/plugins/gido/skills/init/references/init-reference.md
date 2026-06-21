@@ -37,7 +37,7 @@ project/
 
 ### 다음 단계:
 1. 스펙 생성:  gido spec new <name>
-2. 계획 수립:  gido project plan <spec>
+2. 계획 수립:  /gido:project:plan <spec>
 3. 구현:       gido code create <spec>
 4. 검증:       gido verify
 
@@ -220,7 +220,7 @@ Sets up for all available platforms.
 graph LR
     A[New Project] --> B["gido init ."]
     B --> C["gido spec new feature"]
-    C --> D["gido project plan feature"]
+    C --> D["/gido:project:plan feature"]
     D --> E["gido code create feature"]
     E --> F["gido verify"]
 ```
@@ -228,7 +228,7 @@ graph LR
 ## Next Steps
 
 1. **Create Spec**: `gido spec new <name>`
-2. **Make Plan**: `gido project plan <spec>`
+2. **Make Plan**: `/gido:project:plan <spec>`
 3. **Implement**: `gido code create <spec>`
 4. **Start Dashboard**: `gido web start`
 5. **View Progress**: `gido project status`

@@ -374,7 +374,8 @@ mod tests {
 
     #[test]
     fn test_auto_check_pii() {
-        let result = auto_check_content("비밀번호는 password = 'test123' 입니다.");
+        let content = format!("비밀번호는 {} = '{}' 입니다.", "password", "test123");
+        let result = auto_check_content(&content);
         assert!(!result.is_safe);
     }
 

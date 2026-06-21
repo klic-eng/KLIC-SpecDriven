@@ -14,6 +14,21 @@ mod suggest;
 /// MUSE commands
 #[derive(Debug, clap::Subcommand)]
 pub enum MuseCommand {
+    /// List MUSE memory files
+    List {
+        /// Show file contents preview
+        #[arg(long)]
+        content: bool,
+
+        /// Output format: text or json
+        #[arg(long, default_value = "text")]
+        format: String,
+
+        /// Filter by type/name fragment
+        #[arg(long = "type")]
+        kind: Option<String>,
+    },
+
     /// Generate suggestions from patterns
     Suggest {
         /// Enable self-correction validation (GIDO rules-based)
@@ -241,6 +256,12 @@ impl MuseCommand {
     /// Execute command
     pub async fn run(self) -> Result<(), String> {
         match &self {
+            MuseCommand::List {
+                content,
+                format,
+                kind,
+            } => run_list(*content, format, kind.as_deref()),
+
             MuseCommand::Suggest { self_correct } => suggest::run_suggest(*self_correct).await,
 
             MuseCommand::Suggestions => suggest::run_suggestions().await,
@@ -294,6 +315,98 @@ impl MuseCommand {
             } => migrate::handle_memvid_migrate(*rollback, sponte_track.as_deref()).await,
         }
     }
+}
+
+fn run_list(show_content: bool, format: &str, kind: Option<&str>) -> Result<(), String> {
+    let muse_dir = gido::gido_paths::muse_dir();
+    if !muse_dir.exists() {
+        println!("MUSE directory not found: {}", muse_dir.display());
+        return Ok(());
+    }
+
+    let mut entries = Vec::new();
+    collect_muse_files(&muse_dir, &muse_dir, kind, &mut entries)?;
+    entries.sort_by_key(|entry| entry.path.clone());
+
+    if format == "json" {
+        let json = serde_json::to_string_pretty(&entries)
+            .map_err(|err| format!("serialize muse list: {err}"))?;
+        println!("{json}");
+        return Ok(());
+    }
+
+    println!("MUSE files: {}", muse_dir.display());
+    if entries.is_empty() {
+        println!("  No files found");
+        return Ok(());
+    }
+
+    for entry in entries {
+        println!("  {} ({} bytes)", entry.path, entry.size);
+        if show_content {
+            if let Some(preview) = entry.preview {
+                println!("    {}", preview.replace('\n', "\n    "));
+            }
+        }
+    }
+
+    Ok(())
+}
+
+#[derive(serde::Serialize)]
+struct MuseListEntry {
+    path: String,
+    size: u64,
+    preview: Option<String>,
+}
+
+fn collect_muse_files(
+    root: &std::path::Path,
+    dir: &std::path::Path,
+    kind: Option<&str>,
+    entries: &mut Vec<MuseListEntry>,
+) -> Result<(), String> {
+    for entry in std::fs::read_dir(dir).map_err(|err| format!("read muse dir: {err}"))? {
+        let entry = entry.map_err(|err| format!("read muse entry: {err}"))?;
+        let path = entry.path();
+        let file_type = entry
+            .file_type()
+            .map_err(|err| format!("read muse file type: {err}"))?;
+
+        if file_type.is_dir() {
+            collect_muse_files(root, &path, kind, entries)?;
+            continue;
+        }
+        if !file_type.is_file() {
+            continue;
+        }
+
+        let relative = path
+            .strip_prefix(root)
+            .unwrap_or(&path)
+            .to_string_lossy()
+            .replace('\\', "/");
+        if let Some(kind) = kind {
+            if !relative.contains(kind) {
+                continue;
+            }
+        }
+
+        let metadata = entry
+            .metadata()
+            .map_err(|err| format!("read muse metadata: {err}"))?;
+        let preview = std::fs::read_to_string(&path)
+            .ok()
+            .map(|text| text.lines().take(5).collect::<Vec<_>>().join("\n"));
+
+        entries.push(MuseListEntry {
+            path: relative,
+            size: metadata.len(),
+            preview,
+        });
+    }
+
+    Ok(())
 }
 
 impl ErrorDbCommand {

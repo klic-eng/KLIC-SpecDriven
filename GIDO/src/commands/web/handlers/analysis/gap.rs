@@ -4,6 +4,7 @@
 
 use crate::commands::web::helpers::*;
 use crate::commands::web::types::*;
+use axum::extract::Path;
 use axum::response::Json;
 
 /// Gap analysis handler - compares specs to implementation
@@ -133,4 +134,38 @@ pub async fn gap_handler() -> Json<GapAnalysisResponse> {
         cycle: cycle_dto,
         suggestions: suggestion_dtos,
     })
+}
+
+/// Spec-scoped gap alias for documented `/api/specs/{id}/gap`.
+pub async fn spec_gap_handler(Path(id): Path<String>) -> Json<GapAnalysisResponse> {
+    let Json(mut response) = gap_handler().await;
+    response.specs.retain(|spec| spec.id == id);
+
+    let total_implemented: u32 = response.specs.iter().map(|spec| spec.implemented).sum();
+    let total_requirements: u32 = response.specs.iter().map(|spec| spec.total).sum();
+    response.overall_rate = if total_requirements > 0 {
+        (total_implemented as f64 / total_requirements as f64) * 100.0
+    } else {
+        0.0
+    };
+
+    response.status = GapStatus {
+        complete: response
+            .specs
+            .iter()
+            .filter(|spec| spec.match_rate >= 90.0)
+            .count() as u32,
+        partial: response
+            .specs
+            .iter()
+            .filter(|spec| spec.match_rate >= 70.0 && spec.match_rate < 90.0)
+            .count() as u32,
+        needs_work: response
+            .specs
+            .iter()
+            .filter(|spec| spec.match_rate < 70.0)
+            .count() as u32,
+    };
+
+    Json(response)
 }
