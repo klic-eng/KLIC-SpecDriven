@@ -528,3 +528,14 @@ UI 개발 시 CSS 프레임워크 결정이 spec 작성 단계(Q9-CSS)에서 이
 
 ### Trace Gap
 없음. Phase 5A~5F verify PASS — 모든 요구사항 AC 충족.
+
+---
+
+## [2026-06-21] gido:research:deep dogfood — GIDO 자체 감사 패턴
+
+**학습**: gido:research:deep 스킬 첫 실실행(프로젝트 자체 감사). contra→{radix‖astra‖lex} 4에이전트 + 메인 grep 검증. 
+**발견 패턴**: 
+1. 다관점 에이전트가 거짓 전제 위에 결론 내리는 것을 radix(환원)가 교정 (contra "9vs5 drift" → 실제 두 체계 혼동). → **교차검증 필수, 단일 에이전트 보고 신뢰 금지**.
+2. 핵심긴장 = "선언(CRITICAL block) vs 구현(gate 미연결)". 헌법 강제가 빌드/커밋 경로에 wire 안 됨.
+3. 내부 감사에선 Search Agent(WebSearch) 대신 메인 직접 grep이 더 빠르고 정확 → **스킬 적응: 주제가 codebase면 툴루프=grep, 외부면 WebSearch**.
+**재사용**: phantom skill(gido:hada-*), 7-place drift 2/7, orchestrator 중첩 — 향후 감사 반복 패턴.
