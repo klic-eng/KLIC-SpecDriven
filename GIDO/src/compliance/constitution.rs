@@ -125,6 +125,7 @@ impl RuleCategory {
 }
 
 /// 헌법 검사기
+#[derive(Clone, Copy)]
 pub struct ConstitutionChecker {
     /// 제9장 검사 활성화
     pub check_chapter_9: bool,
