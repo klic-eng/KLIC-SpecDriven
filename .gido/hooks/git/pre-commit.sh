@@ -4,10 +4,28 @@
 # Linked from: .git/hooks/pre-commit
 
 # 1. Quality gate (기본 모드: 시크릿만 차단, --strict로 엄격 모드)
-if ! gido check gate check; then
+GATE_OUT=$(gido check gate check 2>&1)
+GATE_STATUS=$?
+
+if [ "$GATE_STATUS" -ne 0 ]; then
+    # 시크릿/보안 위반은 결정론적이므로 우회 불가 (K-SEC-001 CRITICAL block 정합).
+    # 휴리스틱 규칙(K-TDD/K-SPEC, 위양성 가능)만 bypass 메뉴 유지.
+    if echo "$GATE_OUT" | grep -qiE "secret|시크릿|K-SEC|password|api[_-]?key|token|credential"; then
+        echo ""
+        echo "═══════════════════════════════════════════════════════════"
+        echo "🔴 보안(시크릿) 위반 감지 — K-SEC CRITICAL, 우회 불가"
+        echo "═══════════════════════════════════════════════════════════"
+        echo "$GATE_OUT" | grep -iE "secret|시크릿|K-SEC|password|api[_-]?key|token|credential" | head -10
+        echo ""
+        echo "❌ 커밋 중단 — 시크릿을 제거/외부화(.env) 후 재시도하세요"
+        exit 1
+    fi
+
+    echo "$GATE_OUT"
     echo ""
     echo "═══════════════════════════════════════════════════════════"
     echo "⚠️  품질 게이트 실패 - 다음 옵션 중 선택하세요"
+    echo "  (시크릿 위반은 우회 불가 — 위 case에서 차단됨)"
     echo "═══════════════════════════════════════════════════════════"
     echo "  [y] 계속 진행 (무시하고 커밋)"
     echo "  [d] 상세 보기 (gido check gate check --strict)"
