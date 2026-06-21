@@ -331,7 +331,7 @@ impl InstinctStore {
             }
         }
 
-        instincts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        instincts.sort_by_key(|instinct| std::cmp::Reverse(instinct.created_at));
         Ok(instincts)
     }
 

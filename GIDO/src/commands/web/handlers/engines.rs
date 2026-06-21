@@ -1055,7 +1055,7 @@ fn activity_from_files(
         })
         .collect();
 
-    items.sort_by(|a, b| b.0.cmp(&a.0));
+    items.sort_by_key(|(count, _)| std::cmp::Reverse(*count));
     items
         .into_iter()
         .take(6)

@@ -147,7 +147,7 @@ impl FeedbackStore {
         let mut feedbacks = self.load_for_suggestion(suggestion_id).await?;
 
         // 타임스탬프 내림차순 정렬
-        feedbacks.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+        feedbacks.sort_by_key(|feedback| std::cmp::Reverse(feedback.timestamp));
 
         // 최신 N개 반환
         feedbacks.truncate(n);

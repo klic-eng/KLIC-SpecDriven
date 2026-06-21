@@ -276,7 +276,7 @@ impl MappingQualityIntegrator {
         }
 
         // Sort by violation count (descending)
-        issues.sort_by(|a, b| b.violation_count.cmp(&a.violation_count));
+        issues.sort_by_key(|issue| std::cmp::Reverse(issue.violation_count));
 
         Ok(issues)
     }

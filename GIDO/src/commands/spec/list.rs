@@ -191,11 +191,9 @@ pub fn handle_status(name: &str) -> Result<(), String> {
 
         let total_tasks = content.matches("- [ ]").count() + content.matches("- [x]").count();
         let completed_tasks = content.matches("- [x]").count();
-        let progress = if total_tasks > 0 {
-            completed_tasks * 100 / total_tasks
-        } else {
-            0
-        };
+        let progress = (completed_tasks * 100)
+            .checked_div(total_tasks)
+            .unwrap_or(0);
 
         println!("\n  {}", "태스크 진행:".yellow());
         println!(

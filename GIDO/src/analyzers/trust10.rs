@@ -250,11 +250,7 @@ impl Trust10Analyzer {
         }
 
         // 평균 파일 라인 수
-        analysis.details.avg_file_lines = if file_count > 0 {
-            total_lines / file_count
-        } else {
-            0
-        };
+        analysis.details.avg_file_lines = total_lines.checked_div(file_count).unwrap_or(0);
 
         // 주석 비율
         analysis.details.comment_ratio = if total_lines > 0 {

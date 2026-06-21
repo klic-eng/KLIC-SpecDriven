@@ -1,0 +1,25 @@
+findings = []
+
+[meta]
+spec_id = "klic-nforu-legacy"
+version = "1.0.0"
+
+[[artifacts]]
+path = "G-SFR-LEGACY-001"
+kind = "requirement:requirement_id=G-SFR-LEGACY-001:tier=mvp:max_tier=mvp:requirement_tier=mvp"
+
+[[tests]]
+path = "G-SFR-LEGACY-001"
+kind = "trace:requirement_id=G-SFR-LEGACY-001:tier=mvp:max_tier=mvp:requirement_tier=mvp"
+
+[constraints]
+forbidden_paths = []
+
+[whitelist]
+extensions = []
+paths = []
+
+[verification]
+passed = true
+summary = "generated from requirements.md; tier=mvp; max_tier=mvp"
+findings = []

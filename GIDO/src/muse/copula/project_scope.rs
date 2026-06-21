@@ -179,7 +179,7 @@ impl ProjectDiscovery {
                     }
                 }
                 let mut sorted: Vec<_> = ext_counts.into_iter().collect();
-                sorted.sort_by(|a, b| b.1.cmp(&a.1));
+                sorted.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
                 for (lang, _) in sorted {
                     if !lang_set.contains(&lang) {
                         languages.push(lang);

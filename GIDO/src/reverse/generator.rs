@@ -141,7 +141,7 @@ impl SpecGenerator {
             .iter()
             .map(|(d, c)| (*d, *c))
             .collect();
-        domains.sort_by(|a, b| b.1.cmp(&a.1)); // 파일 수 내림차순
+        domains.sort_by_key(|(_, count)| std::cmp::Reverse(*count)); // 파일 수 내림차순
         domains
     }
 
@@ -177,7 +177,7 @@ impl SpecGenerator {
             .collect();
 
         // 요구사항 수 내림차순 정렬
-        result.sort_by(|a, b| b.requirements.len().cmp(&a.requirements.len()));
+        result.sort_by_key(|domain| std::cmp::Reverse(domain.requirements.len()));
         result
     }
 

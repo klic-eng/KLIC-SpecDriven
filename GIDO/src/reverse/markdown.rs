@@ -128,15 +128,12 @@ impl SpecGenerator {
                 domains.entry(domain).or_default().push(req);
             }
 
-            let mut domain_idx = 1;
-            for (domain, reqs) in domains.iter() {
+            for (domain_idx, (domain, reqs)) in (1..).zip(domains.iter()) {
                 output.push_str(&format!("### 3.{} {}\n\n", domain_idx, domain));
 
                 for req in reqs {
                     output.push_str(&self.format_requirement_gido(req));
                 }
-
-                domain_idx += 1;
             }
         }
 

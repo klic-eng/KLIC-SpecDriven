@@ -1086,7 +1086,7 @@ impl ReportGenerator {
         }
 
         // 위험도 순으로 정렬
-        findings.sort_by(|a, b| b.risk_level.cmp(&a.risk_level));
+        findings.sort_by_key(|finding| std::cmp::Reverse(finding.risk_level));
         findings
     }
 
@@ -1642,7 +1642,7 @@ impl ReportGenerator {
         report.push_str("## 🔧 함수 분류 (Function Categories)\n\n");
 
         let mut sorted_cats: Vec<_> = categories.iter().collect();
-        sorted_cats.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+        sorted_cats.sort_by_key(|(_, items)| std::cmp::Reverse(items.len()));
 
         for (category, funcs) in sorted_cats.iter().take(10) {
             report.push_str(&format!("### {} ({} 개)\n\n", category, funcs.len()));
@@ -1675,7 +1675,7 @@ impl ReportGenerator {
         }
 
         let mut sorted_modules: Vec<_> = modules.iter().collect();
-        sorted_modules.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+        sorted_modules.sort_by_key(|(_, items)| std::cmp::Reverse(items.len()));
 
         for (module, funcs) in sorted_modules.iter().take(15) {
             report.push_str(&format!("### {} ({} 함수)\n\n", module, funcs.len()));

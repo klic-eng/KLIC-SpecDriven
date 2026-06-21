@@ -676,7 +676,7 @@ fn build_copula_context() -> String {
             *by_type.entry(format!("{:?}", n.node_type)).or_insert(0usize) += 1;
         }
         let mut types: Vec<_> = by_type.into_iter().collect();
-        types.sort_by(|a, b| b.1.cmp(&a.1));
+        types.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
 
         let avg_conf: f64 = nodes.iter().map(|n| n.confidence_score).sum::<f64>() / nodes.len() as f64;
         let edge_ratio = (edges.len() as f64) / (nodes.len() as f64).max(1.0);

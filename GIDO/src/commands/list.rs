@@ -175,7 +175,7 @@ fn handle_recent(limit: usize) -> Result<(), String> {
     let mut specs = collect_spec_info(&spec_dir)?;
 
     // 수정 시간으로 정렬 (최신 먼저)
-    specs.sort_by(|a, b| b.modified_time.cmp(&a.modified_time));
+    specs.sort_by_key(|spec| std::cmp::Reverse(spec.modified_time));
 
     let recent: Vec<_> = specs.into_iter().take(limit).collect();
 
@@ -539,7 +539,7 @@ fn count_by_status(specs: &[SpecInfo]) -> Vec<(String, usize)> {
         *counts.entry(spec.status.clone()).or_insert(0) += 1;
     }
     let mut result: Vec<_> = counts.into_iter().collect();
-    result.sort_by(|a, b| b.1.cmp(&a.1));
+    result.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
     result
 }
 

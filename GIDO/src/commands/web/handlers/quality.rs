@@ -555,7 +555,7 @@ pub async fn code_quality(
     }
 
     // Sort by violation count descending
-    file_violations.sort_by(|a, b| b.violation_count.cmp(&a.violation_count));
+    file_violations.sort_by_key(|file| std::cmp::Reverse(file.violation_count));
 
     let total_files = file_violations.len();
 
@@ -769,7 +769,7 @@ async fn run_code_scan(scan_state: &ScanState, cache: &Arc<ApiCache>) -> Result<
     }
 
     // Sort by violation count descending
-    file_violations.sort_by(|a, b| b.violation_count.cmp(&a.violation_count));
+    file_violations.sort_by_key(|file| std::cmp::Reverse(file.violation_count));
 
     let total_files = file_violations.len();
 

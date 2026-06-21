@@ -326,7 +326,7 @@ async fn cmd_stats(json: bool) -> Result<(), String> {
 
         println!("By Type:");
         let mut types: Vec<_> = by_type.into_iter().collect();
-        types.sort_by(|a, b| b.1.cmp(&a.1));
+        types.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
         for (t, c) in &types {
             println!("  {:12} {}", t, c);
         }
@@ -334,7 +334,7 @@ async fn cmd_stats(json: bool) -> Result<(), String> {
 
         println!("By Domain:");
         let mut domains: Vec<_> = by_domain.into_iter().collect();
-        domains.sort_by(|a, b| b.1.cmp(&a.1));
+        domains.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
         for (d, c) in &domains {
             println!("  {:12} {}", d, c);
         }
@@ -342,7 +342,7 @@ async fn cmd_stats(json: bool) -> Result<(), String> {
 
         println!("By Confidence:");
         let mut confs: Vec<_> = by_conf.into_iter().collect();
-        confs.sort_by(|a, b| b.1.cmp(&a.1));
+        confs.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
         for (c, n) in &confs {
             println!("  {:12} {}", c, n);
         }

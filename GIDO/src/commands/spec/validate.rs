@@ -167,7 +167,7 @@ pub fn handle_validate(name: Option<&str>, strict: bool) -> Result<(), String> {
         "═══════════════════════════════════════════════".cyan()
     );
     if total_specs > 0 {
-        let avg_score = total_score / total_specs;
+        let avg_score = total_score.checked_div(total_specs).unwrap_or(0);
         println!(
             "  전체 점수: {}/100 ({} 스펙)",
             colorize_score(avg_score),

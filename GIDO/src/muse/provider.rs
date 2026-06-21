@@ -326,7 +326,7 @@ impl MemoryProvider for CompositeProvider {
         let mut seen = HashSet::new();
         let mut merged = Vec::with_capacity(limit);
 
-        for result in muse_results.into_iter().chain(sponte_results.into_iter()) {
+        for result in muse_results.into_iter().chain(sponte_results) {
             if seen.insert(result.id.clone()) {
                 merged.push(result);
             }

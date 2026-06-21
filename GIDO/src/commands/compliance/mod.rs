@@ -260,7 +260,6 @@ fn handle_constitution(
         } else {
             // 코드 파일: spec 규칙(EARS/tier) 위양성 방지 — code_rules_only
             checker
-                .clone()
                 .code_rules_only()
                 .check_code(&content, Some(&scan_path))
         };
@@ -368,8 +367,7 @@ fn scan_constitution_dir(
                         checker.check_spec(&content)
                     } else {
                         // 코드 파일: spec 규칙 위양성 방지 — code_rules_only
-                        checker
-                            .clone()
+                        (*checker)
                             .code_rules_only()
                             .check_code(&content, Some(&path))
                     };

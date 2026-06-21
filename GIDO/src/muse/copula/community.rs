@@ -109,7 +109,7 @@ impl CommunityDetector {
         if Self::is_overclustered(total_nodes, keep.len()) {
             keep = Self::consolidate_small_communities(keep, nodes, edges, total_nodes);
         }
-        keep.sort_by(|a, b| b.node_ids.len().cmp(&a.node_ids.len()));
+        keep.sort_by_key(|community| std::cmp::Reverse(community.node_ids.len()));
         keep
     }
 

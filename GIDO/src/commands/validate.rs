@@ -366,11 +366,9 @@ fn print_validation_result(result: &ValidationResult, name: &str, strict: bool) 
     println!("    요구사항: {} 개", result.requirements_count);
 
     // EARS 검증
-    let ears_pct = if result.requirements_count > 0 {
-        result.ears_valid * 100 / result.requirements_count
-    } else {
-        0
-    };
+    let ears_pct = (result.ears_valid * 100)
+        .checked_div(result.requirements_count)
+        .unwrap_or(0);
     let ears_status = if ears_pct == 100 {
         "✅".green()
     } else if ears_pct >= 80 {
@@ -381,11 +379,9 @@ fn print_validation_result(result: &ValidationResult, name: &str, strict: bool) 
     println!("    EARS 형식: {}% {}", ears_pct, ears_status);
 
     // RFC 2119 검증
-    let rfc_pct = if result.requirements_count > 0 {
-        result.rfc_valid * 100 / result.requirements_count
-    } else {
-        0
-    };
+    let rfc_pct = (result.rfc_valid * 100)
+        .checked_div(result.requirements_count)
+        .unwrap_or(0);
     let rfc_status = if rfc_pct == 100 {
         "✅".green()
     } else if rfc_pct >= 80 {
