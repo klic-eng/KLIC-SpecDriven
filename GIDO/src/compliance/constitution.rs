@@ -132,6 +132,13 @@ pub struct ConstitutionChecker {
     pub check_chapter_10: bool,
     /// 엄격 모드 (경고도 실패로 처리)
     pub strict_mode: bool,
+    /// 코드 파일에만 적용 가능한 규칙(K-TDD/K-SEC/K-QUAL)으로 한정 —
+    /// spec 카테고리 규칙(EARS/tier/constitution-requirement) 스킵.
+    /// gate 가 .rs 소스 전체를 walk 할 때 위양성 방지용.
+    pub code_only: bool,
+    /// 스펙 파일에만 적용 가능한 규칙(K-SPEC)으로 한정 —
+    /// code 카테고리 규칙(TDD/SEC/QUAL/COLLAB) 스킵.
+    pub spec_only: bool,
 }
 
 impl Default for ConstitutionChecker {
@@ -140,6 +147,8 @@ impl Default for ConstitutionChecker {
             check_chapter_9: true,
             check_chapter_10: true,
             strict_mode: false,
+            code_only: false,
+            spec_only: false,
         }
     }
 }
@@ -169,6 +178,22 @@ impl ConstitutionChecker {
         self
     }
 
+    /// 코드 파일 전용 규칙만(K-TDD/K-SEC/K-QUAL/COLLAB) — spec 규칙 스킵.
+    /// gate 의 소스파일 walk 에서 EARS/tier 위양성 방지.
+    pub fn code_rules_only(mut self) -> Self {
+        self.code_only = true;
+        self.spec_only = false;
+        self
+    }
+
+    /// 스펙 파일 전용 규칙만(K-SPEC) — code 규칙(TDD/SEC/QUAL) 스킵.
+    /// spec 파일에 #[test] 부재 위양성 방지.
+    pub fn spec_rules_only(mut self) -> Self {
+        self.spec_only = true;
+        self.code_only = false;
+        self
+    }
+
     /// 코드 파일 검사
     pub fn check_code(&self, content: &str, file_path: Option<&Path>) -> ConstitutionResult {
         let mut rules = Vec::new();
@@ -176,29 +201,39 @@ impl ConstitutionChecker {
 
         // 제9장: GIDO 개발 원칙
         if self.check_chapter_9 {
-            // TDD 규칙
-            rules.push(check_test_first(content, file_path));
-            rules.push(check_test_before_merge(content, file_path));
+            // TDD 규칙 (code 카테고리)
+            if !self.spec_only {
+                rules.push(check_test_first(content, file_path));
+                rules.push(check_test_before_merge(content, file_path));
+            }
 
-            // 스펙 준수 규칙
-            rules.push(check_spec_compliance(content));
-            rules.push(check_ears_format(content));
-            rules.push(check_tier_scope(content));
-            rules.push(check_constitution_requirement(content));
+            // 스펙 준수 규칙 (spec 카테고리) — code_only 시 스킵 (EARS/tier 위양성 방지)
+            if !self.code_only {
+                rules.push(check_spec_compliance(content));
+                rules.push(check_ears_format(content));
+                rules.push(check_tier_scope(content));
+                rules.push(check_constitution_requirement(content));
+            }
 
-            // 보안 규칙
-            rules.push(check_no_hardcoded_secrets(content));
-            rules.push(check_owasp_top10(content));
-            rules.push(check_cve_dependencies(content));
+            // 보안 규칙 (code 카테고리)
+            if !self.spec_only {
+                rules.push(check_no_hardcoded_secrets(content));
+                rules.push(check_owasp_top10(content));
+                rules.push(check_cve_dependencies(content));
+            }
 
-            // 코드 품질 규칙
-            rules.push(check_cyclomatic_complexity(content));
-            rules.push(check_dry_principle(content));
-            rules.push(check_linter_compliance(content, file_path));
+            // 코드 품질 규칙 (code 카테고리)
+            if !self.spec_only {
+                rules.push(check_cyclomatic_complexity(content));
+                rules.push(check_dry_principle(content));
+                rules.push(check_linter_compliance(content, file_path));
+            }
 
-            // 협업 규칙
-            rules.push(check_respect_others_work(content));
-            rules.push(check_version_control(content));
+            // 협업 규칙 (code 카테고리)
+            if !self.spec_only {
+                rules.push(check_respect_others_work(content));
+                rules.push(check_version_control(content));
+            }
         }
 
         // 제10장: 한국 AI 기본법 (KLAW)
@@ -1079,6 +1114,35 @@ mod tests {
         assert!(checker.check_chapter_9);
         assert!(checker.check_chapter_10);
         assert!(!checker.strict_mode);
+    }
+
+    #[test]
+    fn test_code_rules_only_skips_spec_rules() {
+        // code_rules_only → spec 카테고리(K-SPEC-002 EARS) 규칙 미포함 (위양성 방지)
+        let checker = ConstitutionChecker::new().code_rules_only();
+        let result =
+            checker.check_code("pub fn foo() {}", Some(std::path::Path::new("src/foo.rs")));
+        let has_spec = result.rules.iter().any(|r| r.rule_id == "K-SPEC-002");
+        assert!(
+            !has_spec,
+            "code_rules_only must skip K-SPEC-002 (EARS) on code"
+        );
+        let has_tdd = result.rules.iter().any(|r| r.rule_id == "K-TDD-001");
+        assert!(has_tdd, "code_rules_only must keep K-TDD-001");
+    }
+
+    #[test]
+    fn test_spec_rules_only_skips_code_rules() {
+        // spec_rules_only → code 카테고리(K-TDD-001) 규칙 미포함
+        let checker = ConstitutionChecker::new().spec_rules_only();
+        let result = checker.check_code(
+            "# req\nWHEN x 시스템은 y MUST",
+            Some(std::path::Path::new("specs/req.md")),
+        );
+        let has_tdd = result.rules.iter().any(|r| r.rule_id == "K-TDD-001");
+        assert!(!has_tdd, "spec_rules_only must skip K-TDD-001 on spec");
+        let has_spec = result.rules.iter().any(|r| r.rule_id == "K-SPEC-002");
+        assert!(has_spec, "spec_rules_only must keep K-SPEC-002");
     }
 
     #[test]
