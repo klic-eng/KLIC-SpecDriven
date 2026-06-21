@@ -437,7 +437,65 @@ impl QualityGate {
             }
         }
 
+        // K-TDD-001 강제 게이트 연결: file-pair 기반 테스트 존재 검사.
+        // ConstitutionChecker::check_test_first 는 콘텐츠 기반이라 inline test 없는
+        // 일반 .rs 파일마다 위양성 발생 → gate 영구 FAIL. 따라서 file-pair
+        // (형제 <stem>_test.rs / tests/<stem>.rs / inline #[test]) 로 정확 검출.
+        counts.critical += Self::check_tdd_test_pairs(project_path);
+
         Ok(counts)
+    }
+
+    /// K-TDD-001 강제: 대응 테스트 없는 프로덕션 소스 파일 수 반환.
+    ///
+    /// file-pair 기반 — ConstitutionChecker 의 콘텐츠 기반 check_test_first 와 달리
+    /// 위양성 없이 "테스트 없는 모듈" 만 Critical 로 계수. 진입점(main.rs/lib.rs/
+    /// mod.rs/build.rs) 및 *_test.rs 는 제외.
+    fn check_tdd_test_pairs(project_path: &Path) -> usize {
+        let mut source_files: Vec<PathBuf> = Vec::new();
+
+        for entry in walkdir::WalkDir::new(project_path)
+            .follow_links(false)
+            .max_depth(5)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            if is_excluded_path(path) {
+                continue;
+            }
+            if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                continue;
+            }
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("")
+                .to_lowercase();
+            if name.contains("test")
+                || matches!(name.as_str(), "main.rs" | "lib.rs" | "mod.rs" | "build.rs")
+            {
+                continue;
+            }
+            source_files.push(path.to_path_buf());
+        }
+
+        let mut untested = 0usize;
+        for src in &source_files {
+            let content = std::fs::read_to_string(src).unwrap_or_default();
+            let has_inline = content.contains("#[test]") || content.contains("#[cfg(test)]");
+            let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+            let parent = src.parent().unwrap_or(Path::new("."));
+            let sibling_test = parent.join(format!("{}_test.rs", stem));
+            let tests_dir_file = parent.join("tests").join(format!("{}.rs", stem));
+            if !has_inline && !sibling_test.exists() && !tests_dir_file.exists() {
+                untested += 1;
+            }
+        }
+        untested
     }
 
     /// CI 친화적 JSON 출력
@@ -568,5 +626,52 @@ mod tests {
 
         let json = serde_json::to_string(&result).unwrap();
         assert!(json.contains("\"passed\":true"));
+    }
+
+    fn make_tdd_tmp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("gido-tdd-{}-{}", name, std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn test_tdd_pairs_flags_untested_source() {
+        // K-TDD-001: 테스트 없는 프로덕션 파일은 Critical 위반
+        let dir = make_tdd_tmp("untested");
+        std::fs::write(dir.join("src/foo.rs"), "pub fn foo() {}").unwrap();
+        assert_eq!(QualityGate::check_tdd_test_pairs(&dir), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_tdd_pairs_passes_with_sibling_test() {
+        let dir = make_tdd_tmp("sibling");
+        std::fs::write(dir.join("src/foo.rs"), "pub fn foo() {}").unwrap();
+        std::fs::write(dir.join("src/foo_test.rs"), "#[test] fn t() {}").unwrap();
+        assert_eq!(QualityGate::check_tdd_test_pairs(&dir), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_tdd_pairs_passes_with_inline_test() {
+        let dir = make_tdd_tmp("inline");
+        std::fs::write(
+            dir.join("src/foo.rs"),
+            "pub fn foo() {}\n#[cfg(test)] mod tests { #[test] fn x(){} }",
+        )
+        .unwrap();
+        assert_eq!(QualityGate::check_tdd_test_pairs(&dir), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_tdd_pairs_ignores_entry_points() {
+        let dir = make_tdd_tmp("entry");
+        std::fs::write(dir.join("src/main.rs"), "fn main() {}").unwrap();
+        std::fs::write(dir.join("src/lib.rs"), "").unwrap();
+        std::fs::write(dir.join("src/mod.rs"), "").unwrap();
+        assert_eq!(QualityGate::check_tdd_test_pairs(&dir), 0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
