@@ -442,6 +442,9 @@ impl QualityGate {
         // 일반 .rs 파일마다 위양성 발생 → gate 영구 FAIL. 따라서 file-pair
         // (형제 <stem>_test.rs / tests/<stem>.rs / inline #[test]) 로 정확 검출.
         counts.critical += Self::check_tdd_test_pairs(project_path);
+        // K-SPEC-002 강제 게이트 연결: requirements.md EARS 형식 검사.
+        // .gido/ 는 is_excluded_path 제외라 gate walk 이 닿지 않음 → specs_dir 직접 walk.
+        counts.critical += Self::check_spec_ears(project_path);
 
         Ok(counts)
     }
@@ -496,6 +499,62 @@ impl QualityGate {
             }
         }
         untested
+    }
+
+    /// K-SPEC-002 강제 게이트 연결: EARS + RFC 2119 형식이 없는 requirements.md 수.
+    /// project 의 specs 디렉토리를 직접 walk (.gido/ 는 is_excluded_path 제외).
+    fn check_spec_ears(project_path: &Path) -> usize {
+        let specs_dir = crate::gido_paths::specs_dir();
+        if specs_dir.exists() {
+            return Self::check_spec_ears_in(&specs_dir);
+        }
+        // 폴백: <project_path>/.gido/specs
+        let fallback = project_path.join(".gido").join("specs");
+        if fallback.exists() {
+            Self::check_spec_ears_in(&fallback)
+        } else {
+            0
+        }
+    }
+
+    /// specs_dir 내 requirements.md 중 EARS + RFC 2119 키워드가 부족한 파일 수.
+    /// 분리된 associated fn (테스트용 — 임의 디렉토리 주입 가능).
+    fn check_spec_ears_in(specs_dir: &Path) -> usize {
+        let mut missing = 0usize;
+        for entry in walkdir::WalkDir::new(specs_dir)
+            .follow_links(false)
+            .max_depth(3)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            if path.extension().and_then(|e| e.to_str()) != Some("md") {
+                continue;
+            }
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("")
+                .to_lowercase();
+            // requirements.md 만 검사 (constitution/tasks 등 제외)
+            if name != "requirements.md" {
+                continue;
+            }
+            let content = std::fs::read_to_string(path).unwrap_or_default();
+            let has_ears = content.contains("WHEN ")
+                || content.contains("WHERE ")
+                || content.contains("IF ")
+                || content.contains("시스템은");
+            let has_rfc2119 =
+                content.contains("MUST") || content.contains("SHALL") || content.contains("SHOULD");
+            if !has_ears || !has_rfc2119 {
+                missing += 1;
+            }
+        }
+        missing
     }
 
     /// CI 친화적 JSON 출력
@@ -672,6 +731,37 @@ mod tests {
         std::fs::write(dir.join("src/lib.rs"), "").unwrap();
         std::fs::write(dir.join("src/mod.rs"), "").unwrap();
         assert_eq!(QualityGate::check_tdd_test_pairs(&dir), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_spec_ears_flags_missing_ears() {
+        // K-SPEC-002: EARS 패턴 없는 requirements.md → Critical
+        let dir = make_tdd_tmp("spec-noears");
+        let specs = dir.join(".gido").join("specs").join("feat1");
+        std::fs::create_dir_all(&specs).unwrap();
+        std::fs::write(specs.join("requirements.md"), "# Req\n일반 텍스트만 있음").unwrap();
+        assert_eq!(
+            QualityGate::check_spec_ears_in(&dir.join(".gido").join("specs")),
+            1
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_spec_ears_passes_with_ears() {
+        let dir = make_tdd_tmp("spec-ears");
+        let specs = dir.join(".gido").join("specs").join("feat2");
+        std::fs::create_dir_all(&specs).unwrap();
+        std::fs::write(
+            specs.join("requirements.md"),
+            "WHEN 사용자가 로그인하면 시스템은 JWT를 MUST 발급한다",
+        )
+        .unwrap();
+        assert_eq!(
+            QualityGate::check_spec_ears_in(&dir.join(".gido").join("specs")),
+            0
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
