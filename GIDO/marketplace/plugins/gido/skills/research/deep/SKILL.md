@@ -72,8 +72,10 @@ gido copula search "<topic>" 2>/dev/null # 선행 지식 회수 (Planner 입력)
 - `.gido/muse/memory.md` Read → 학습된 리서치 패턴 참조.
 - 주제 모호시 **1회만** 재질문(범위·기간·지역·관심각도). slug 결정(kebab, 한글은 음차 또는 사용자 확인).
 - `RUN_DIR=.gido/research/<slug>/`; `mkdir -p "$RUN_DIR/agents"`.
+- **topic-type 감지** (Phase 3 라우팅 기준): 주제가 repo 내 파일/모듈/구조를 지칭하면 `internal`, 외부 세계(논문/시사/제품/트렌드)면 `external`, 혼합이면 `mixed`. **자동분류 후 사용자에게 1회 확인** (오분류 비용 제거 — K-KAR-001). 결과를 `RUN_DIR/topic-type` 에 기록.
+- **repo SHA pinning** (`internal`/`mixed` 시): `git rev-parse HEAD > RUN_DIR/repo-sha`. path:line 출처는 이 SHA에서만 검증 가능하므로 필수 (DuMate 출처검증 정합).
 
-> 게이트: 주제 1줄 + 모드 + RUN_DIR 확정 시 Phase 1.
+> 게이트: 주제 1줄 + 모드 + RUN_DIR + topic-type 확정 시 Phase 1.
 
 ## PHASE 1 — Triage (메인 인라인)
 
@@ -123,25 +125,33 @@ Agent(subagent_type="gido:summa",
 
 `roadmap.md` 하위질문 의존성 확인. 선행 미완료 시 STOP (harness Phase Gate 동일).
 
-## PHASE 3 — Search (병렬, DuMate 내부루프)
+## PHASE 3 — Search (병렬, DuMate 내부루프, topic-type 라우팅)
 
-roadmap 각 (하위질문 × 배정 관점) → `Agent(general-purpose)` **병렬** 디스패치.
+roadmap 각 (하위질문 × 배정 관점) → `Agent(general-purpose)` **병렬** 디스패치. **툴루프 종류는 Phase 0 topic-type 에 따라 분기** — internal 주제엔 Grep+Read 가 WebSearch 보다 우월 (dogfood 검증), external 은 현행 WebSearch.
 
 ```python
-# 예: 3개 하위질문 × 관점 → 한 메시지에 N개 Agent 호출 (병렬)
+# topic-type 에 따른 툴루프/출처형식 분기
+TOOLLOOP = {
+  "internal": "Grep+Read 툴루프 → 출처 [출처:path:line] (repo-sha 기준)",
+  "external": "WebSearch+WebFetch 툴루프 → 출처 [출처:URL]",
+  "mixed":    "하위질문 단위로 internal/external 배정 (roadmap 에 표시)",
+}[topic_type]
+
 Agent(subagent_type="general-purpose",
-      prompt="""
+      prompt=f"""
 Search Agent (DuMate 내부루프) — 1-level 준수, 중첩 에이전트 디스패치 금지:
 - 하위질문: <Q>
 - 관점 렌즈: <contra성향|astra성향|radix성향|...>
 - 선행지식(Copula): <Phase 0 회수결과>
-- 네 임무: 하위질문을 미세분해 → WebSearch → WebFetch(출처 신뢰성 검증) → 증거 추출.
-- 규칙: 모든 주장 [출처:URL]. 추측은 [추론]. 가짜출처/수치 금지. 검색 도구 없으면 BLOCKED 보고(추측 금지).
+- 툴루프: {TOOLLOOP}
+- 네 임무: 하위질문을 미세분해 → 툴루프 → 증거 추출.
+- 규칙: 모든 주장 출처 라벨 (topic-type 에 따라 [출처:URL] 또는 [출처:path:line]). 추측은 [추론]. 가짜출처/수치 금지. 도구 결과 없으면 BLOCKED 보고(추측 금지).
+- 예산: Grep/Read/WebSearch 호출 ≤ 15회 (초과 시 미해결분만 요약 + BLOCKED 표기, 과소환 금지).
 - 산출: 출처포함 요약. 파일로 반환하지 말고 본문에.
 """)
 ```
 
-각 Search Agent는 **내부 툴루프**(WebSearch→WebFetch→검증→요약 반복). 메인이 결과를 `agents/<perspective>-<qid>.md`로 정리.
+각 Search Agent는 **내부 툴루프**(topic-type별 툴 → 검증 → 요약 반복). 메인이 결과를 `agents/<perspective>-<qid>.md`로 정리.
 
 - BLOCKED Agent(검색도구 문제) → 사유 확인 후 재지시 또는 "출처확보실패" 표기(가짜출처 금지).
 
@@ -248,11 +258,11 @@ Agent(subagent_type="gido:summa",
 
 ## 예산 게이트
 
-하위질문 breadth ≤ 6 · 관점/질문 ≤ 4 · Iteration ≤ 3 · Phase 3.5 ratio rounds ≤ 5 · 깊이=이중수준 고정. 위반 시 사용자 보고 후 진행(자동확장 금지).
+하위질문 breadth ≤ 6 · 관점/질문 ≤ 4 · Iteration ≤ 3 · Phase 3.5 ratio rounds ≤ 5 · **Search Agent당 툴호출(Grep/Read/WebSearch) ≤ 15** · 깊이=이중수준 고정. 위반 시 사용자 보고 후 진행(자동확장 금지).
 
 ## HARD 규칙
 
-1. **출처 없는 단언 금지** — `[출처:URL]`, 추론은 `[추론]`. 가짜출처/수치 금지.
+1. **출처 없는 단언 금지** — `[출처:URL]` (external) 또는 `[출처:path:line]` (internal, `RUN_DIR/repo-sha` 기준에서만 검증 가능). 추론은 `[추론]`. 가짜출처/수치 금지.
 2. **동료검토(veritas) 없이 최종화 금지** — DuMate 할루 방어.
 3. **수치 정확** — claim drift 금지.
 4. **모순 봉합 금지** — summa는 합의/모순/사각/핵심긴장 보존.
